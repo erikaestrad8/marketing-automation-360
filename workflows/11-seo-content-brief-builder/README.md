@@ -2,12 +2,12 @@
 
 **Pillar:** SEO and content strategy  
 **Funnel stage:** Awareness  
-**Runs on:** Form
+**Runs:** Form
 
-A keyword in, a writer-ready SEO brief out, built from real Google autocomplete searches and a competitor's headings.
+A keyword goes in and a writer-ready SEO brief comes out, built from real Google autocomplete searches and a competitor's headings.
 
-## The problem
-Writers get a keyword and nothing else, so articles miss search intent, skip the questions people actually ask and never link to the product.
+## Why I built it
+Writers often get a keyword and nothing else. The article misses search intent, skips the questions people actually ask and never links back to the product. I wanted every writer to start from a proper brief based on real search data.
 
 ## How it works
 ```mermaid
@@ -45,27 +45,26 @@ flowchart LR
 ```
 
 1. A form takes the keyword, audience, page goal and an optional competitor URL.
-2. The workflow asks Google autocomplete for 7 variations of the keyword and collects the related searches.
-3. If a competitor URL is given, it fetches the page and pulls the title, headings and rough word count.
-4. Claude writes the brief: intent, titles, meta description, outline, FAQs, internal links and how to beat the competitor.
+2. It asks Google autocomplete for 7 variations of the keyword and collects the related searches.
+3. If there's a competitor URL, it fetches the page and pulls the title, headings and rough word count.
+4. The AI step writes the brief: intent, titles, meta description, outline, FAQs, internal links and how to beat the competitor.
 5. The brief goes to Slack or Discord and Google Sheets.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `SEO briefs` (output): [seo-briefs.csv](../../templates/seo-briefs.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `SEO briefs` tab ([seo-briefs.csv](../../templates/seo-briefs.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `site` and `language`
 - `existing_pages`: pages the brief may link to
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Time to produce a brief
 - Rankings and clicks for briefed pages after 60 to 90 days
 - Editing rounds per article
@@ -76,4 +75,4 @@ n8n Forms, Google autocomplete, HTTP and HTML parsing, Claude API, Google Sheets
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
