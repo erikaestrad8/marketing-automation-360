@@ -1,0 +1,454 @@
+{
+  "name": "05 Localization with back-translation QA",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 05 Localization with back-translation QA\nTranslates English copy into one or more languages using your glossary and style notes. A second, separate AI pass translates it back into English and flags any change in meaning, so a non-speaker can spot problems before a native reviewer signs off.\n\n**Set up**\n1. Open **Settings**: edit the glossary and style notes per language, webhook URL and sheet URL.\n2. On both **Ask Claude** nodes, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Localization`.\n4. Open the form URL and submit test copy.",
+        "height": 360,
+        "width": 560,
+        "color": 5
+      },
+      "id": "02acbde1-becd-6812-2470-425be4255aa0",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Localization request",
+        "formDescription": "Paste English copy and pick the languages. Results go to the Localization sheet for native review.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "English copy",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target languages",
+              "placeholder": "e.g. Japanese, Korean",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Content type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Social post"
+                  },
+                  {
+                    "option": "Announcement"
+                  },
+                  {
+                    "option": "App or UI copy"
+                  },
+                  {
+                    "option": "Email"
+                  },
+                  {
+                    "option": "Press release"
+                  },
+                  {
+                    "option": "Help center article"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Notes for the translator",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8aa92520-77c2-e371-404d-4c0202eb0689",
+      "name": "Localization request form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "72acefc5-605e-e730-feeb-550a4b3ef2de"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Tone and format rules for each language\n    language_style: {\n      'Japanese': 'Polite desu/masu form. Natural, not word for word. Full-width punctuation. Short sentences for mobile.',\n      'Korean': 'Polite haeyo-che for social posts, hapsyo-che for announcements. Natural, not word for word.',\n      'Simplified Chinese': 'Mainland usage. Clear and direct. Full-width punctuation.',\n      'Vietnamese': 'Friendly and polite. Avoid slang.',\n      'Spanish': 'Neutral Latin American Spanish. Use \"tu\" for social posts.',\n    },\n\n    glossary: {\n      // Words that must stay exactly as written\n      do_not_translate: ['Your brand', 'App Store', 'Google Play'],\n\n      // Approved translations for key terms\n      preferred_terms: {\n        'Japanese': { 'wallet': 'ウォレット', 'recovery phrase': 'リカバリーフレーズ', 'staking': 'ステーキング' },\n        'Korean': { 'wallet': '지갑', 'recovery phrase': '복구 구문', 'staking': '스테이킹' },\n      },\n    },\n\n    pass_score: 8, // back-translation fidelity score (1 to 10) needed to mark a translation ready\n  },\n}];\n"
+      },
+      "id": "8ef2fc33-c95f-f2c5-a24f-73fcd6bef937",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Localization request form').first().json;\nconst languages = String(f['Target languages'] || '')\n  .split(',')\n  .map((l) => l.trim())\n  .filter(Boolean);\n\nreturn languages.map((language) => ({\n  json: {\n    submitted_at: new Date().toISOString(),\n    language,\n    content_type: f['Content type'] || 'Social post',\n    source_copy: f['English copy'],\n    notes: f['Notes for the translator'] || '',\n  },\n}));\n"
+      },
+      "id": "7fd15977-6d84-e590-db1c-9643d055b263",
+      "name": "One item per language",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst r = $json;\nconst style = s.language_style[r.language] || 'Natural and accurate. Match the tone of the source.';\nconst terms = s.glossary.preferred_terms[r.language] || {};\n\nconst system = `You are a professional marketing translator into ${r.language}.\nStyle: ${style}\nKeep these words exactly as written: ${s.glossary.do_not_translate.join(', ')}\nUse these approved translations: ${Object.entries(terms).map(([en, t]) => `${en} = ${t}`).join('; ') || 'none'}\nAdapt idioms and jokes so they land for local readers, but never add or remove facts, numbers or promises.\nReply with JSON only.`;\n\nconst user = `Content type: ${r.content_type}\nNotes: ${r.notes || 'none'}\n\nEnglish copy:\n${r.source_copy}\n\nReturn this JSON:\n{ \"translation\": \"\", \"adaptation_notes\": [\"anything you changed for cultural fit and why\"] }`;\n\nreturn {\n  json: {\n    context: r,\n    llm_request: { model: s.anthropic_model, max_tokens: 2500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "775a06a8-c6ce-6887-dbd6-38d4ba32f184",
+      "name": "Build translation request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "529f4ed4-0101-9510-ad94-847db7f6a5ca",
+      "name": "Ask Claude: translate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "20a26ab3-dd91-6163-3c5b-b49fae3b660b",
+      "name": "Read translation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst r = $json;\n\n// A fresh request with no memory of the first one, so the check is independent\nconst system = `You are an independent translation reviewer. You did not write this translation.\nFirst translate the ${r.language} text back into English as literally as you can.\nThen compare it with the original English and list every change in meaning, tone, facts or promises.\nSeverity: high = wrong fact, number, promise or legal meaning. medium = noticeable tone or emphasis change. low = small wording difference.\nReply with JSON only.`;\n\nconst user = `Original English:\n${r.source_copy}\n\n${r.language} translation:\n${r.translation || r.raw_reply}\n\nReturn this JSON:\n{\n  \"back_translation\": \"\",\n  \"drift\": [{ \"original\": \"\", \"back_translated\": \"\", \"issue\": \"\", \"severity\": \"low, medium or high\" }],\n  \"fidelity_score\": 1,\n  \"tone_match\": \"one sentence\"\n}`;\n\nreturn {\n  json: {\n    context: r,\n    llm_request: { model: s.anthropic_model, max_tokens: 2500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "80aa1946-e3bd-55d9-2bec-a1c00aa2dccf",
+      "name": "Build back-translation request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "27ad1d92-70a9-dba6-5248-fb2d155dfc0b",
+      "name": "Ask Claude: back-translate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build back-translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "ebbbfc46-dca9-668b-59ae-8e9272a75b2b",
+      "name": "Read review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst r = $json;\nconst source = String(r.source_copy || '').toLowerCase();\nconst translation = String(r.translation || '');\nconst issues = [];\n\ns.glossary.do_not_translate.forEach((term) => {\n  if (source.includes(term.toLowerCase()) && !translation.includes(term)) issues.push(`\"${term}\" should stay as written`);\n});\n\nconst terms = s.glossary.preferred_terms[r.language] || {};\nObject.entries(terms).forEach(([en, target]) => {\n  if (source.includes(en.toLowerCase()) && !translation.includes(target)) issues.push(`\"${en}\" should be \"${target}\"`);\n});\n\nconst highDrift = (r.drift || []).filter((d) => d.severity === 'high').length;\nconst ready = !r.parse_error && issues.length === 0 && highDrift === 0 && Number(r.fidelity_score) >= s.pass_score;\n\nreturn {\n  json: {\n    submitted_at: r.submitted_at,\n    language: r.language,\n    content_type: r.content_type,\n    source_copy: r.source_copy,\n    translation,\n    back_translation: r.back_translation || '',\n    fidelity_score: r.fidelity_score ?? '',\n    drift_notes: (r.drift || []).map((d) => `[${d.severity}] ${d.issue}`).join('\\n'),\n    adaptation_notes: (r.adaptation_notes || []).join('\\n'),\n    glossary_issues: issues.join('\\n'),\n    status: ready ? 'Ready for native review' : 'Needs fixes before review',\n  },\n};\n"
+      },
+      "id": "6821d430-c266-6647-6140-c9a2ff89d1a5",
+      "name": "Glossary check and status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst rows = $input.all().map((i) => i.json);\nconst text = [\n  bold('Localization results'),\n  '',\n  ...rows.map((r) => [\n    bold(`${r.language}: ${r.status}`) + ` (fidelity ${r.fidelity_score}/10)`,\n    r.translation,\n    `Back to English: ${r.back_translation}`,\n    r.drift_notes ? `Meaning changes:\\n${r.drift_notes}` : 'No meaning changes flagged',\n    r.glossary_issues ? `Glossary:\\n${r.glossary_issues}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "d585f7d0-b12d-f13f-a2d8-32173a19f69f",
+      "name": "Format message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "87367006-607d-8081-efb9-a9bc6a16859e",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Localization",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "16d1098e-c15f-8d10-7d38-6c39c2a8495c",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2400,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Localization request form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "One item per language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per language": {
+      "main": [
+        [
+          {
+            "node": "Build translation request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build translation request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude: translate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude: translate": {
+      "main": [
+        [
+          {
+            "node": "Read translation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read translation": {
+      "main": [
+        [
+          {
+            "node": "Build back-translation request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build back-translation request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude: back-translate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude: back-translate": {
+      "main": [
+        [
+          {
+            "node": "Read review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read review": {
+      "main": [
+        [
+          {
+            "node": "Glossary check and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Glossary check and status": {
+      "main": [
+        [
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
