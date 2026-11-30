@@ -2,12 +2,12 @@
 
 **Pillar:** Content creation  
 **Funnel stage:** Awareness and consideration  
-**Runs on:** Form
+**Runs:** Form
 
-One brief becomes on-brand drafts for X, a thread, LinkedIn and Telegram or Discord, checked against your rules.
+One brief becomes drafts for an X post, an X thread, LinkedIn and Telegram or Discord, all in the brand voice and checked against the house rules.
 
-## The problem
-AI drafts usually sound generic and break brand rules (em dashes, hashtags, buzzwords), so someone rewrites everything by hand.
+## Why I built it
+AI drafts usually sound generic and break the rules every brand I've worked with cares about: em dashes, hashtags, buzzwords. I kept rewriting them by hand. So I built a writer that checks its own work with plain code and fixes what fails before I ever see it.
 
 ## How it works
 ```mermaid
@@ -45,33 +45,32 @@ flowchart LR
 ```
 
 1. A form collects the topic, key facts, link and call to action.
-2. Claude writes four formats using your brand voice, example posts and house rules.
+2. The AI step writes all four formats using the brand voice, example posts and house rules.
 3. A plain-code check (no AI) scans every draft for em dashes, hashtags, banned phrases and X's 280-character limit.
-4. If anything fails, Claude gets the exact list of problems and fixes the drafts once. Then the check runs again.
+4. If anything fails, the model gets the exact list of problems and fixes the drafts once. Then the check runs again.
 5. Drafts go to Slack or Discord and a Google Sheet, marked Passed or Needs a human edit.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Drafts` (output): [drafts.csv](../../templates/drafts.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Drafts` tab ([drafts.csv](../../templates/drafts.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `brand`: name, audience, voice, spelling and example posts
 - `house_rules` and `banned_phrases`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Minutes from brief to approved drafts
-- Share of drafts approved without edits
-- Brand rule violations that reach the reviewer
+- Share of drafts approved with no edits
+- Brand rule breaks that still reach the reviewer
 
-## From my work
-I built custom brand voice writing tools for the brands I managed, with house rules like no em dashes, no hashtags and sentence case.
+## Where it comes from
+I've built custom brand voice tools for the brands I managed, with house rules like no em dashes, no hashtags and sentence case. This is the version I'd hand to any team.
 
 ## Built with
 n8n Forms, Claude API, JavaScript rule checks, Google Sheets, Slack or Discord
@@ -79,4 +78,4 @@ n8n Forms, Claude API, JavaScript rule checks, Google Sheets, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
