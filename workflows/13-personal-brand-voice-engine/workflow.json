@@ -1,0 +1,793 @@
+{
+  "name": "13 Personal brand voice engine",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 13 Personal brand voice engine\nTurns a leader's raw thinking (a voice note, a podcast transcript, event notes or a rough idea) into LinkedIn, X and Instagram posts in that person's own voice. The AI pulls 3 to 5 ideas from the source, drafts each one per platform using the leader's past posts, and a separate AI request scores how much each draft sounds like them. Plain code checks house rules, industry compliance and length limits. Anything that fails or scores under 7 gets one fix pass. Every draft waits for approval.\n\n**Set up**\n1. Open **Settings**: add your leaders under `leaders`, then fill in the webhook URL and sheet URL.\n2. On all four **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add a tab called `Personal brand drafts`.\n4. Click **Test workflow** to run the pinned sample, or open the form URL and submit your own source.",
+        "height": 420,
+        "width": 640,
+        "color": 5
+      },
+      "id": "b65cd94e-b95b-4d34-ac7a-e14dce00b471",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Personal brand input",
+        "formDescription": "Paste what the leader said or wrote. Drafts for every platform will land in Slack or Discord and wait for approval in the sheet.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Leader",
+              "placeholder": "Must match a name in Settings, e.g. Sample Leader",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Source type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Voice note transcript"
+                  },
+                  {
+                    "option": "Podcast or interview transcript"
+                  },
+                  {
+                    "option": "Meeting or event notes"
+                  },
+                  {
+                    "option": "Rough idea"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Source text",
+              "fieldType": "textarea",
+              "placeholder": "Paste the transcript, notes or idea. The AI uses only what is here.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Platforms",
+              "placeholder": "LinkedIn, X, Instagram (leave blank to use the leader defaults)"
+            },
+            {
+              "fieldLabel": "Anything to avoid",
+              "fieldType": "textarea",
+              "placeholder": "Topics, names or claims to keep out of the posts"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "96bf3fc1-9ca4-4026-9085-8068118a7e56",
+      "name": "Personal brand input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        480
+      ],
+      "webhookId": "307484d1-8865-45c6-9eff-0ff7a2a36cc9"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on every \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // How many post ideas to pull from one source\n    ideas_min: 3,\n    ideas_max: 5,\n\n    // Drafts that score below this on voice match get one fix pass\n    voice_score_min: 7,\n\n    // Length limits per platform. The rules check uses these and so do the prompts.\n    platform_rules: {\n      linkedin: { label: 'LinkedIn', min_words: 120, max_words: 250 },\n      x: { label: 'X', max_chars: 279 },\n      instagram: { label: 'Instagram', max_words: 149, needs_visual: true },\n    },\n\n    // One block per leader. The form's Leader field must match a name here.\n    leaders: {\n      'Sample Leader': {\n        role: 'Founder and creative director',\n        company: 'Sample Events Co. (a fictional luxury events company)',\n        industry: 'luxury',\n        audience: 'Private clients, wedding planners and brand partners who book high-end events',\n        platforms: ['LinkedIn', 'X', 'Instagram'],\n        voice: 'Warm, calm and specific. Tells short stories from the work. Talks about craft and guests, never about price. Short sentences. No hype.',\n        signature_phrases: ['The guest never sees the work, only the feeling', 'Start with the last ten minutes'],\n        topics_they_own: ['Event design', 'Guest experience', 'Working with local makers', 'Planning under pressure'],\n        topics_to_avoid: ['Pricing', 'Competitors', 'Client names without written approval'],\n        // Client names that are not cleared for public posts. The rules check flags them.\n        clients_not_cleared: ['The Harlow family', 'Northgate Hotels'],\n        past_posts: [\n          'We rebuilt a dinner for 80 guests in four hours last weekend after the rain moved everyone indoors. Nobody at the table knew. That is the job. The guest never sees the work, only the feeling.',\n          'I ask every new planner the same question on day one: what should the last ten minutes of the night feel like? We design backward from there. Start with the last ten minutes.',\n          'The florist we work with grows half of what she uses. When she says the peonies are not ready, we change the plan. Good events bend around good makers.',\n          'A quiet room is a design choice. At our last gala we cut the music for the first course and let the conversation fill the space. Three guests told me it was their favorite moment.',\n        ],\n      },\n    },\n\n    // Extra rules by industry. banned_terms are checked in plain code. rules go into every prompt.\n    compliance_rules: {\n      'wealth and advisory': {\n        rules: [\n          'Never promise or suggest returns',\n          'Never say guaranteed or risk-free',\n          'No specific investment advice such as buy, sell or hold calls',\n        ],\n        banned_terms: ['guaranteed', 'guarantee', 'risk-free', 'risk free', 'no risk', 'promised return', 'you will earn', 'double your money', 'you should buy', 'you should sell'],\n      },\n      luxury: {\n        rules: [\n          'No discount, sale or cheap language',\n          'Never name a client unless they have approved it in writing',\n        ],\n        banned_terms: ['discount', 'cheap', 'on sale', 'sale price', 'bargain', '% off', 'percent off', 'affordable', 'budget-friendly'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "935a2a31-67f7-421c-a87d-411e025b5761",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\n\n// Find the leader profile. The name on the form must match a name in Settings (case does not matter).\nconst name = String(f['Leader'] || '').trim();\nconst key = Object.keys(s.leaders).find((k) => k.toLowerCase() === name.toLowerCase());\nif (!key) {\n  throw new Error(`Leader \"${name}\" is not in Settings. Add them under leaders, or use one of: ${Object.keys(s.leaders).join(', ')}`);\n}\nconst leader = s.leaders[key];\n\n// Platforms from the form, or the leader's defaults. Only platforms with rules in Settings are kept.\nconst requested = String(f['Platforms'] || '').trim()\n  ? String(f['Platforms']).split(',')\n  : leader.platforms;\nconst platforms = [];\nrequested.forEach((p) => {\n  const id = Object.keys(s.platform_rules).find((k) => {\n    const label = s.platform_rules[k].label.toLowerCase();\n    const asked = String(p).trim().toLowerCase();\n    return asked === k || asked === label || (k === 'x' && asked === 'twitter');\n  });\n  if (id && !platforms.includes(id)) platforms.push(id);\n});\nif (!platforms.length) {\n  throw new Error(`No supported platforms in \"${f['Platforms']}\". Use: ${Object.values(s.platform_rules).map((r) => r.label).join(', ')}`);\n}\n\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\nconst avoid = [...(leader.topics_to_avoid || []), ...String(f['Anything to avoid'] || '').split('\\n')]\n  .map((t) => t.trim())\n  .filter(Boolean);\n\nconst system = `You find post ideas for ${key}, ${leader.role} at ${leader.company}.\nIndustry: ${leader.industry}\nAudience: ${leader.audience}\nTopics they own: ${leader.topics_they_own.join(', ')}\nTopics to avoid: ${avoid.join('; ') || 'none'}\n\nRules:\n- Use only the source text and the leader profile. Never invent facts, numbers, names, quotes or events.\n- If an idea needs a fact the source does not give, write [NEEDS INPUT: what is missing] in its place.\n- The source quote must be copied word for word from the source text.\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- Reply with JSON only.`;\n\nconst user = `Source type: ${f['Source type'] || 'not given'}\nSource text:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nFind ${s.ideas_min} to ${s.ideas_max} distinct post ideas in the source. If the source only supports fewer, return fewer and say why in notes_for_reviewer.\n\nReturn this JSON:\n{\n  \"ideas\": [\n    {\n      \"core_point\": \"the one thing this post says, in one sentence\",\n      \"angle\": \"why this matters to the leader's audience\",\n      \"hook\": \"an opening line in the leader's voice\",\n      \"source_quote\": \"a short word-for-word quote from the source text\"\n    }\n  ],\n  \"notes_for_reviewer\": \"anything unclear or missing in the source\"\n}`;\n\nreturn [{\n  json: {\n    context: {\n      submitted_at: f['submittedAt'] || new Date().toISOString(),\n      leader: key,\n      source_type: f['Source type'] || '',\n      platforms,\n      avoid,\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 2000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "f482e30f-6c71-44cd-b09f-3e96ed21b683",
+      "name": "Build ideas request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "e70b4e9d-ce7e-4ae4-96f7-43f0924edc7c",
+      "name": "Ask AI: ideas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build ideas request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "c3d3b023-33bf-4797-b1fd-718f09131749",
+      "name": "Read ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per idea, so each idea gets its own drafting request\nconst s = $('Settings').first().json;\nconst d = $input.first().json;\n\nif (d.parse_error || !Array.isArray(d.ideas) || !d.ideas.length) {\n  throw new Error('Could not read any ideas from the AI reply. Run it again. If it keeps happening, check the source text or raise max_tokens in Build ideas request.');\n}\n\nconst { ideas, notes_for_reviewer, ...context } = d;\nreturn ideas.slice(0, s.ideas_max).map((idea, i) => ({\n  json: {\n    ...context,\n    idea_number: i + 1,\n    core_point: idea.core_point || '',\n    angle: idea.angle || '',\n    hook: idea.hook || '',\n    source_quote: idea.source_quote || '',\n    idea_notes: notes_for_reviewer || '',\n  },\n  pairedItem: { item: 0 },\n}));\n"
+      },
+      "id": "1c0c9974-95a1-430d-95b8-e5ffde89dff7",
+      "name": "Split into ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\n// Plain-language length rule for each platform, built from Settings\nfunction lengthRule(id) {\n  const r = s.platform_rules[id];\n  if (r.max_chars) return `${r.label}: one post under ${r.max_chars + 1} characters.`;\n  if (r.min_words) return `${r.label}: ${r.min_words} to ${r.max_words} words. The first line has to work on its own.`;\n  return `${r.label}: caption under ${r.max_words + 1} words${r.needs_visual ? ', plus a suggested visual' : ''}.`;\n}\n\nconst template = {};\nd.platforms.forEach((id) => {\n  template[id] = s.platform_rules[id].needs_visual\n    ? { text: 'the caption', visual: 'one sentence describing the photo or video to use' }\n    : { text: 'the post' };\n});\n\nconst system = `You write social posts as ${d.leader}, ${leader.role} at ${leader.company}. Write in first person, in their voice.\nAudience: ${leader.audience}\nVoice: ${leader.voice}\nPhrases they use (only when they fit naturally): ${(leader.signature_phrases || []).join('; ') || 'none'}\nSpelling: US English\nTheir past posts. Match the rhythm, length of sentences and word choice:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only the idea, the source quote, the source text and the leader profile below. Never invent facts, numbers, names, clients, quotes or events.\n- If a post needs a fact you do not have, write [NEEDS INPUT: what is missing] in its place.\n- Topics to avoid: ${d.avoid.join('; ') || 'none'}\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${d.platforms.map(lengthRule).join('\\n- ')}\n- Reply with JSON only.`;\n\nconst user = `Idea ${d.idea_number}\nCore point: ${d.core_point}\nAngle for this audience: ${d.angle}\nHook to start from: ${d.hook}\nSource quote: \"${d.source_quote}\"\n\nFull source text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify({ drafts: template, notes_for_reviewer: 'anything you were unsure about' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "7eaf9777-94fe-4da2-8745-f3679b800efd",
+      "name": "Build draft request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "82412e32-670a-4aec-a42c-1863b0d64766",
+      "name": "Ask AI: draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build draft request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "79a3820e-f221-41d4-bf30-691b0aac0a21",
+      "name": "Read drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per draft (idea x platform), so each draft is checked and scored on its own\nconst s = $('Settings').first().json;\nconst out = [];\n\n$input.all().forEach((item, index) => {\n  const { drafts, notes_for_reviewer, parse_error, raw_reply, ...idea } = item.json;\n  idea.platforms.forEach((platform) => {\n    const d = (drafts || {})[platform] || {};\n    out.push({\n      json: {\n        ...idea,\n        platform,\n        platform_label: s.platform_rules[platform].label,\n        draft: parse_error ? '' : String(d.text || ''),\n        visual: String(d.visual || ''),\n        notes_for_reviewer: parse_error ? `Could not read the AI reply: ${String(raw_reply || '').slice(0, 300)}` : (notes_for_reviewer || ''),\n        fix_pass: false,\n      },\n      pairedItem: { item: index },\n    });\n  });\n});\n\nreturn out;\n"
+      },
+      "id": "f1fa39e2-fb25-4055-a56d-210d33ac90b1",
+      "name": "Split into drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Checks one draft against the house rules, the industry rules and the platform limits. No AI here, just plain rules.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst rules = s.platform_rules[d.platform];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\nconst banned = s.banned_phrases.map((p) => p.toLowerCase());\nconst terms = (compliance.banned_terms || []).map((p) => p.toLowerCase());\nconst names = (leader.clients_not_cleared || []).map((p) => p.toLowerCase());\nconst issues = [];\n\nconst t = String(d.draft || '');\nconst lower = t.toLowerCase();\nconst words = t.trim() ? t.trim().split(/\\s+/).length : 0;\n\nif (!t.trim()) issues.push('Draft is empty');\nif (/[\\u2014\\u2013]/.test(t)) issues.push('Has an em or en dash');\nif (/(^|\\s)#[A-Za-z]\\w*/.test(t)) issues.push('Has a hashtag');\nbanned.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Uses \"${p}\"`);\n});\nterms.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Compliance (${leader.industry}): uses \"${p}\"`);\n});\nnames.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Compliance (${leader.industry}): names \"${p}\" without approval`);\n});\nif (rules.max_chars && t.length > rules.max_chars) issues.push(`${t.length} characters (limit ${rules.max_chars})`);\nif (rules.min_words && words < rules.min_words) issues.push(`${words} words (minimum ${rules.min_words})`);\nif (rules.max_words && words > rules.max_words) issues.push(`${words} words (limit ${rules.max_words})`);\nif (rules.needs_visual && !String(d.visual || '').trim()) issues.push('No suggested visual');\n\n// Gaps are not a rule break, but the reviewer needs to fill them before posting\nconst has_gaps = /\\[NEEDS INPUT/i.test(t);\n\nreturn { json: { ...d, word_count: words, char_count: t.length, qa_issues: issues, qa_pass: issues.length === 0, has_gaps } };\n"
+      },
+      "id": "53191248-a0b4-495f-a933-440d91bd2721",
+      "name": "Rules check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// A separate request that only judges voice. It never sees the drafting prompt.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\n\nconst system = `You are an editor who knows ${d.leader}'s writing well. You judge whether a draft sounds like them. You do not rewrite it.\nScore from 1 to 10:\n- 9 or 10: could be one of their past posts\n- 7 or 8: sounds like them with small changes\n- 4 to 6: right topic, wrong voice\n- 1 to 3: does not sound like them at all\nJudge voice only: rhythm, sentence length, word choice and tone. Ignore whether facts are missing.\nReply with JSON only.`;\n\nconst user = `Voice description: ${leader.voice}\n\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nDraft for ${d.platform_label}:\n\"\"\"\n${d.draft}\n\"\"\"\n\nReturn this JSON:\n{ \"voice_score\": 7, \"voice_notes\": \"one sentence on the single most useful change\" }`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "1cab278e-246f-4365-bd81-9182a31e5a02",
+      "name": "Build voice score request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "0df57156-59e0-4d34-8b2b-01ffeddafdcb",
+      "name": "Ask AI: voice score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst s = $('Settings').first().json;\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the draft next to its score\nconst context = $('Build voice score request').item.json.context || {};\nconst reply = parseJson(text);\nconst score = Number(reply.voice_score);\nconst scored = !reply.parse_error && score >= 1 && score <= 10;\n\nreturn {\n  json: {\n    ...context,\n    voice_score: scored ? Math.round(score) : '',\n    voice_notes: scored ? String(reply.voice_notes || '') : 'Could not read the voice score',\n    // A draft is ready when it passes every rule and sounds like the leader. An unreadable score counts as not ready.\n    ready: Boolean(context.qa_pass && scored && score >= s.voice_score_min),\n  },\n};\n"
+      },
+      "id": "84f4a26c-659d-4b48-a6e7-0f198b9de86e",
+      "name": "Read voice score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "47cd7719-c762-4a16-bef7-6799360a0cc4",
+              "leftValue": "={{ $json.ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f8b1a6ba-409d-4c6d-b721-4597e4dd2ccd",
+      "name": "Ready for approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One fix pass only. The fixed draft gets rechecked but never sent back here.\nconst s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst rules = s.platform_rules[d.platform];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\nconst limit = rules.max_chars\n  ? `under ${rules.max_chars + 1} characters`\n  : rules.min_words\n    ? `${rules.min_words} to ${rules.max_words} words`\n    : `under ${rules.max_words + 1} words`;\n\nconst problems = [...d.qa_issues];\nif (d.voice_score === '' || d.voice_score < s.voice_score_min) {\n  problems.push(`Voice match ${d.voice_score || 'unknown'}/10: ${d.voice_notes}`);\n}\n\nconst system = `You are an editor for ${d.leader}, ${leader.role} at ${leader.company}. Fix the draft so it passes every rule and sounds like their past posts. Keep the meaning. Change as little as possible.\nVoice: ${leader.voice}\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only facts already in the draft or the source text. Never invent facts, numbers, names, clients, quotes or events.\n- Keep any [NEEDS INPUT] markers. If a fix needs a fact you do not have, add [NEEDS INPUT: what is missing].\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${rules.label}: ${limit}.\n- Reply with JSON only.`;\n\nconst user = `Problems found:\n- ${problems.join('\\n- ')}\n\nDraft for ${rules.label}:\n\"\"\"\n${d.draft}\n\"\"\"\n${rules.needs_visual ? `Suggested visual: ${d.visual}\\n` : ''}\nSource text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify(rules.needs_visual\n    ? { text: 'the fixed caption', visual: 'the suggested visual', what_changed: 'one sentence' }\n    : { text: 'the fixed post', what_changed: 'one sentence' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "44b7d0be-6371-4ec7-b4a1-f16d335db831",
+      "name": "Build fix request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "6f50b3f2-84a5-4696-a452-2faa1a8e1f4e",
+      "name": "Ask AI to fix",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        680
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original draft if the fix could not be read, so nothing is lost\nconst context = $('Build fix request').item.json.context || {};\nconst reply = parseJson(text);\nif (reply.parse_error || !String(reply.text || '').trim()) {\n  return { json: { ...context, fix_pass: true, fix_notes: 'Fix pass reply could not be read. This is the original draft.' } };\n}\nreturn {\n  json: {\n    ...context,\n    draft: String(reply.text),\n    visual: reply.visual !== undefined ? String(reply.visual) : context.visual,\n    fix_pass: true,\n    fix_notes: String(reply.what_changed || ''),\n  },\n};\n"
+      },
+      "id": "c3474c1c-2a08-4144-a494-71be79594876",
+      "name": "Read fixed draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Checks one draft against the house rules, the industry rules and the platform limits. No AI here, just plain rules.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst rules = s.platform_rules[d.platform];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\nconst banned = s.banned_phrases.map((p) => p.toLowerCase());\nconst terms = (compliance.banned_terms || []).map((p) => p.toLowerCase());\nconst names = (leader.clients_not_cleared || []).map((p) => p.toLowerCase());\nconst issues = [];\n\nconst t = String(d.draft || '');\nconst lower = t.toLowerCase();\nconst words = t.trim() ? t.trim().split(/\\s+/).length : 0;\n\nif (!t.trim()) issues.push('Draft is empty');\nif (/[\\u2014\\u2013]/.test(t)) issues.push('Has an em or en dash');\nif (/(^|\\s)#[A-Za-z]\\w*/.test(t)) issues.push('Has a hashtag');\nbanned.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Uses \"${p}\"`);\n});\nterms.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Compliance (${leader.industry}): uses \"${p}\"`);\n});\nnames.forEach((p) => {\n  if (lower.includes(p)) issues.push(`Compliance (${leader.industry}): names \"${p}\" without approval`);\n});\nif (rules.max_chars && t.length > rules.max_chars) issues.push(`${t.length} characters (limit ${rules.max_chars})`);\nif (rules.min_words && words < rules.min_words) issues.push(`${words} words (minimum ${rules.min_words})`);\nif (rules.max_words && words > rules.max_words) issues.push(`${words} words (limit ${rules.max_words})`);\nif (rules.needs_visual && !String(d.visual || '').trim()) issues.push('No suggested visual');\n\n// Gaps are not a rule break, but the reviewer needs to fill them before posting\nconst has_gaps = /\\[NEEDS INPUT/i.test(t);\n\nreturn { json: { ...d, word_count: words, char_count: t.length, qa_issues: issues, qa_pass: issues.length === 0, has_gaps } };\n"
+      },
+      "id": "d74b9c9f-81f0-448f-92f5-222bb11f90cb",
+      "name": "Recheck rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One sheet row per draft. Every draft waits for a person to approve it.\nconst d = $json;\n\nlet rule_check = d.qa_pass ? 'Passed' : `Needs a human edit: ${(d.qa_issues || []).join('; ')}`;\nif (d.has_gaps) rule_check += ' (has [NEEDS INPUT] to fill)';\n\nconst notes = [d.voice_notes];\nif (d.fix_pass) notes.push(`Fix pass applied${d.fix_notes ? `: ${d.fix_notes}` : ''}. Score is from before the fix.`);\n\nreturn {\n  json: {\n    submitted_at: d.submitted_at,\n    leader: d.leader,\n    source_type: d.source_type,\n    idea: `${d.idea_number}. ${d.core_point}`,\n    hook: d.hook,\n    source_quote: d.source_quote,\n    platform: d.platform_label,\n    draft: d.visual ? `${d.draft}\\n\\nSuggested visual: ${d.visual}` : d.draft,\n    voice_score: d.voice_score,\n    voice_notes: notes.filter(Boolean).join(' '),\n    rule_check,\n    status: 'Waiting for approval',\n  },\n};\n"
+      },
+      "id": "75d25fe1-b153-402c-9b59-56b064be3f00",
+      "name": "Prepare rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Personal brand drafts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "2e756b98-f468-47ba-803c-8103eb4068a7",
+      "name": "Save drafts to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4800,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\n// This node runs once for drafts that were ready and once for drafts that went through the fix pass.\n// Only one digest should go out, with every draft in it, so the first run waits when fixes are still coming.\nconst scored = $('Read voice score').all().map((i) => i.json);\nconst fixRun = $input.all().some((i) => i.json.fix_pass);\nconst fixesPending = scored.some((d) => !d.ready);\nif (!fixRun && fixesPending) return [];\n\nconst drafts = fixRun\n  ? [...scored.filter((d) => d.ready), ...$input.all().map((i) => i.json)]\n  : $input.all().map((i) => i.json);\n\nconst order = Object.keys(s.platform_rules);\ndrafts.sort((a, b) => a.idea_number - b.idea_number || order.indexOf(a.platform) - order.indexOf(b.platform));\n\n// Group the drafts by idea\nconst groups = [];\ndrafts.forEach((d) => {\n  let g = groups.find((x) => x.idea_number === d.idea_number);\n  if (!g) {\n    g = { idea_number: d.idea_number, core_point: d.core_point, hook: d.hook, source_quote: d.source_quote, drafts: [] };\n    groups.push(g);\n  }\n  g.drafts.push(d);\n});\n\nconst first = drafts[0] || {};\nconst passed = drafts.filter((d) => d.qa_pass).length;\nconst lines = [\n  bold(`Personal brand drafts ready: ${first.leader}`),\n  `${groups.length} ideas and ${drafts.length} drafts from a ${String(first.source_type || 'source').toLowerCase()}. ${passed} of ${drafts.length} passed every rule. All are waiting for approval in the sheet.`,\n];\n\ngroups.forEach((g) => {\n  lines.push('', bold(`Idea ${g.idea_number}: ${g.core_point}`), `Hook: ${g.hook}`, `From the source: \"${g.source_quote}\"`);\n  g.drafts.forEach((d) => {\n    const check = d.qa_pass ? 'rules passed' : `needs a human edit: ${d.qa_issues.join('; ')}`;\n    const fixed = d.fix_pass ? ', fixed once' : '';\n    lines.push('', bold(`${d.platform_label} (voice ${d.voice_score || '?'}/10, ${check}${fixed})`), d.draft);\n    if (d.visual) lines.push(`Suggested visual: ${d.visual}`);\n  });\n});\n\nreturn toMessages(lines.join('\\n'));\n"
+      },
+      "id": "f1ec8a3b-e04b-4cfd-a5fa-092aa78ead8b",
+      "name": "Format digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "bc240910-f402-4c2d-8479-edfee506ede3",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4800,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Personal brand input": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build ideas request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ideas request": {
+      "main": [
+        [
+          {
+            "node": "Ask AI: ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI: ideas": {
+      "main": [
+        [
+          {
+            "node": "Read ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ideas": {
+      "main": [
+        [
+          {
+            "node": "Split into ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into ideas": {
+      "main": [
+        [
+          {
+            "node": "Build draft request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build draft request": {
+      "main": [
+        [
+          {
+            "node": "Ask AI: draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI: draft": {
+      "main": [
+        [
+          {
+            "node": "Read drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read drafts": {
+      "main": [
+        [
+          {
+            "node": "Split into drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into drafts": {
+      "main": [
+        [
+          {
+            "node": "Rules check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rules check": {
+      "main": [
+        [
+          {
+            "node": "Build voice score request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build voice score request": {
+      "main": [
+        [
+          {
+            "node": "Ask AI: voice score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI: voice score": {
+      "main": [
+        [
+          {
+            "node": "Read voice score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read voice score": {
+      "main": [
+        [
+          {
+            "node": "Ready for approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready for approval?": {
+      "main": [
+        [
+          {
+            "node": "Prepare rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build fix request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build fix request": {
+      "main": [
+        [
+          {
+            "node": "Ask AI to fix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI to fix": {
+      "main": [
+        [
+          {
+            "node": "Read fixed draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read fixed draft": {
+      "main": [
+        [
+          {
+            "node": "Recheck rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck rules": {
+      "main": [
+        [
+          {
+            "node": "Prepare rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare rows": {
+      "main": [
+        [
+          {
+            "node": "Save drafts to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format digest": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Personal brand input": [
+      {
+        "json": {
+          "Leader": "Sample Leader",
+          "Source type": "Voice note transcript",
+          "Source text": "Okay, quick voice note before I forget. So the vineyard dinner on Saturday, 120 guests, and the generator cut out about twenty minutes before the first course. The team didn't panic. We had candles in the van because we always pack them, and we served the first course by candlelight while the electrician worked. Honestly half the guests thought it was planned. I keep telling new planners, the plan is a starting point, not a promise. The other thing I want to talk about is the makers. This year we brought in three new local makers. The ceramicist made every place setting for the Harlow family's anniversary dinner by hand, and each plate was a little different, and people kept picking them up and turning them over. You can't get that from a catalog. And one more thing, people always ask how we pick venues. I walk every space at the exact hour the event will happen. A room at 3pm and a room at 8pm are two different rooms. The light changes, the sound changes, where people want to stand changes.",
+          "Platforms": "LinkedIn, X, Instagram",
+          "Anything to avoid": "Do not mention the generator rental company by name.",
+          "submittedAt": "2026-11-30T09:15:00.000+08:00",
+          "formMode": "test"
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
