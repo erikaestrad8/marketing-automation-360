@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 01 Narrative radar\nEvery Monday it reads industry news and competitor mentions from the last 7 days, then sends the team a short brief: what moved, why it matters and what to post about.\n\n**Set up**\n1. Open **Settings**: add your feeds, keywords, competitors, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Radar`.\n4. Click **Test workflow**.",
+        "content": "## 01 Narrative radar\nEvery Monday it reads industry news and competitor mentions from the last 7 days, then sends the team a short brief: what moved, why it matters and what to post about.\n\n**Set up**\n1. Open **Settings**: add your feeds, keywords, competitors, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Radar`.\n4. Click **Test workflow**.",
         "height": 320,
         "width": 560,
         "color": 5
@@ -53,7 +53,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_context: 'a self-custody crypto wallet and card brand for everyday users in Asia and Europe',\n    lookback_days: 7,\n    max_articles: 40,\n\n    // Industry feeds. Any RSS link works.\n    feeds: [\n      { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },\n      { name: 'Decrypt', url: 'https://decrypt.co/feed' },\n    ],\n\n    // Each keyword and competitor becomes a Google News search feed\n    keywords: ['self-custody wallet', 'crypto debit card', 'stablecoin payments'],\n    competitors: [],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_context: 'a self-custody crypto wallet and card brand for everyday users in Asia and Europe',\n    lookback_days: 7,\n    max_articles: 40,\n\n    // Industry feeds. Any RSS link works.\n    feeds: [\n      { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },\n      { name: 'Decrypt', url: 'https://decrypt.co/feed' },\n    ],\n\n    // Each keyword and competitor becomes a Google News search feed\n    keywords: ['self-custody wallet', 'crypto debit card', 'stablecoin payments'],\n    competitors: [],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "301d74ae-9171-e576-cfb6-239dd812ec9f",
       "name": "Settings",
@@ -141,7 +141,7 @@
         }
       },
       "id": "34bd6a1f-ba6b-051d-bc13-96dba9d6384f",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -155,7 +155,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "221fc665-f3a5-17b5-562a-5dc1e14f8e87",
       "name": "Read AI reply",
@@ -312,14 +312,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

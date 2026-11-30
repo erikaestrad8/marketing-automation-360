@@ -19,7 +19,7 @@ flowchart LR
   n4["Read feeds"]
   n5["Clean and dedupe"]
   n6["Build request"]
-  n7{{"Ask Claude"}}
+  n7{{"Ask AI"}}
   n8["Read AI reply"]
   n9["Format digest"]
   n10["Send to Slack or Discord"]
