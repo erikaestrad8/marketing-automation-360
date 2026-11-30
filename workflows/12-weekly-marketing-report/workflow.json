@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 12 Weekly marketing report\nEvery Monday it reads your KPI log, works out week-over-week change for every channel and metric, and has Claude write the report a Head of Marketing actually reads: headline, wins, concerns, likely drivers and next week's actions.\n\nTwo weeks of sample KPIs are pinned to **Read KPI log**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set the audience, north star metric, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KPI log` template and add a `Reports` tab.",
+        "content": "## 12 Weekly marketing report\nEvery Monday it reads your KPI log, works out week-over-week change for every channel and metric, and has the AI write the report a Head of Marketing actually reads: headline, wins, concerns, likely drivers and next week's actions.\n\nTwo weeks of sample KPIs are pinned to **Read KPI log**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set the audience, north star metric, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KPI log` template and add a `Reports` tab.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -53,7 +53,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    report_for: 'Head of Marketing',\n    north_star: 'Website signups',\n    big_move: 0.15, // changes of 15% or more get called out\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    report_for: 'Head of Marketing',\n    north_star: 'Website signups',\n    big_move: 0.15, // changes of 15% or more get called out\n  },\n}];\n"
       },
       "id": "6f3a9dd2-5e3a-1751-19ce-95d0fd526097",
       "name": "Settings",
@@ -137,7 +137,7 @@
         }
       },
       "id": "e5480750-5117-0b56-f42c-381cc83020c6",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -151,7 +151,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "fb674ff6-9cb5-965d-76b8-20e55cef6134",
       "name": "Read AI reply",
@@ -297,14 +297,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

@@ -18,7 +18,7 @@ flowchart LR
   n3["Read KPI log"]
   n4["Week over week"]
   n5["Build request"]
-  n6{{"Ask Claude"}}
+  n6{{"Ask AI"}}
   n7["Read AI reply"]
   n8["Format report"]
   n9["Send to Slack or Discord"]
