@@ -1,0 +1,640 @@
+{
+  "name": "12 Weekly marketing report",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 12 Weekly marketing report\nEvery Monday it reads your KPI log, works out week-over-week change for every channel and metric, and has Claude write the report a Head of Marketing actually reads: headline, wins, concerns, likely drivers and next week's actions.\n\nTwo weeks of sample KPIs are pinned to **Read KPI log**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set the audience, north star metric, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KPI log` template and add a `Reports` tab.",
+        "height": 380,
+        "width": 560,
+        "color": 5
+      },
+      "id": "6848db79-5dbd-3790-c3a0-f8a67d89f0f0",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7dd3af9f-ea1d-685c-446a-944b9997bc77",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "3798da3e-7b5f-b6f8-8cb2-48e4b3b8560a",
+      "name": "Every Monday 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    report_for: 'Head of Marketing',\n    north_star: 'Website signups',\n    big_move: 0.15, // changes of 15% or more get called out\n  },\n}];\n"
+      },
+      "id": "6f3a9dd2-5e3a-1751-19ce-95d0fd526097",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KPI log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d7c0f90b-92f1-0aa0-5858-d5ed8319d650",
+      "name": "Read KPI log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst rows = $input.all().map((i) => i.json).filter((r) => r.week_start && r.metric);\nconst weeks = [...new Set(rows.map((r) => String(r.week_start)))].sort().reverse();\nconst [thisWeek, lastWeek] = weeks;\n\nconst lookup = {};\nrows.forEach((r) => { lookup[`${r.week_start}|${r.channel}|${r.metric}`] = Number(r.value); });\n\nconst changes = [];\nrows.filter((r) => String(r.week_start) === thisWeek).forEach((r) => {\n  const now = Number(r.value);\n  const before = lookup[`${lastWeek}|${r.channel}|${r.metric}`];\n  const pct = before ? (now - before) / before : null;\n  changes.push({ channel: r.channel, metric: r.metric, this_week: now, last_week: before ?? '', change_pct: pct === null ? null : Math.round(pct * 1000) / 10 });\n});\n\nchanges.sort((a, b) => Math.abs(b.change_pct || 0) - Math.abs(a.change_pct || 0));\nconst bigMoves = changes.filter((c) => c.change_pct !== null && Math.abs(c.change_pct) >= s.big_move * 100);\n\nreturn [{ json: { this_week: thisWeek, last_week: lastWeek, changes, big_moves: bigMoves } }];\n"
+      },
+      "id": "34a7ee9a-f3a1-4f77-b02a-fd75e2dd583d",
+      "name": "Week over week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst d = $input.first().json;\n\nconst table = d.changes\n  .map((c) => `${c.channel} | ${c.metric} | ${c.this_week} | ${c.last_week} | ${c.change_pct === null ? 'n/a' : c.change_pct + '%'}`)\n  .join('\\n');\n\nconst system = `You write the weekly marketing report for the ${s.report_for}. North star metric: ${s.north_star}.\nRules:\n- Lead with what happened to the north star and why it matters.\n- Only use the numbers given. Do the maths carefully.\n- When you explain a change, call it a likely driver, not a fact, unless the data proves it.\n- Every action has an owner role and a metric to watch.\n- Short and plain. No em dashes. No hashtags.\nReply with JSON only.`;\n\nconst user = `Week of ${d.this_week} vs ${d.last_week}\nChannel | Metric | This week | Last week | Change\n${table}\n\nReturn this JSON:\n{\n  \"headline\": \"one sentence\",\n  \"summary\": \"3 to 4 sentences\",\n  \"wins\": [\"\"],\n  \"concerns\": [\"\"],\n  \"likely_drivers\": [\"\"],\n  \"next_week_actions\": [{ \"action\": \"\", \"owner\": \"\", \"metric\": \"\" }],\n  \"questions_for_the_team\": [\"\"]\n}`;\n\nreturn [{\n  json: {\n    context: { week_of: d.this_week, compared_to: d.last_week, big_moves: d.big_moves },\n    llm_request: { model: s.anthropic_model, max_tokens: 2500, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "02b52b53-a8ea-5c57-85e3-3d87c6933fab",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "e5480750-5117-0b56-f42c-381cc83020c6",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "fb674ff6-9cb5-965d-76b8-20e55cef6134",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nconst arrow = (pct) => (pct > 0 ? 'up' : 'down');\nconst text = [\n  bold(`Weekly marketing report, week of ${r.week_of}`),\n  r.headline || r.raw_reply,\n  '',\n  r.summary || '',\n  '',\n  bold('Biggest moves'),\n  list(r.big_moves, (c) => `- ${c.channel} ${c.metric}: ${c.this_week} (${arrow(c.change_pct)} ${Math.abs(c.change_pct)}%)`) || '- Nothing moved more than the threshold',\n  '',\n  bold('Wins'),\n  list(r.wins, (x) => `- ${x}`),\n  '',\n  bold('Concerns'),\n  list(r.concerns, (x) => `- ${x}`),\n  '',\n  bold('Likely drivers'),\n  list(r.likely_drivers, (x) => `- ${x}`),\n  '',\n  bold('Next week'),\n  list(r.next_week_actions, (x) => `- ${x.action} (owner: ${x.owner}, watch: ${x.metric})`),\n  '',\n  bold('Questions for the team'),\n  list(r.questions_for_the_team, (x) => `- ${x}`),\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "74d76019-9b3c-f465-33ef-dfc0c675316b",
+      "name": "Format report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "3fb596c3-cd31-f50b-12d8-9b71e4e57138",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst join = (arr, fn) => (arr || []).map(fn).join('\\n');\nreturn [{\n  json: {\n    week_of: r.week_of,\n    compared_to: r.compared_to,\n    headline: r.headline || '',\n    summary: r.summary || r.raw_reply || '',\n    wins: join(r.wins, (x) => x),\n    concerns: join(r.concerns, (x) => x),\n    next_week_actions: join(r.next_week_actions, (x) => `${x.action} (${x.owner})`),\n  },\n}];\n"
+      },
+      "id": "f8c131ea-a670-eb56-307a-20f7b4e335a1",
+      "name": "Prepare report row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reports",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "e379d5f7-86c2-4678-3487-b0453d981cfd",
+      "name": "Save to Reports",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 8am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read KPI log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read KPI log": {
+      "main": [
+        [
+          {
+            "node": "Week over week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Week over week": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Format report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare report row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format report": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare report row": {
+      "main": [
+        [
+          {
+            "node": "Save to Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read KPI log": [
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "X",
+          "metric": "impressions",
+          "value": 412000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "X",
+          "metric": "impressions",
+          "value": 365000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "X",
+          "metric": "engagements",
+          "value": 9800
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "X",
+          "metric": "engagements",
+          "value": 9100
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "X",
+          "metric": "followers_gained",
+          "value": 640
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "X",
+          "metric": "followers_gained",
+          "value": 410
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "X",
+          "metric": "link_clicks",
+          "value": 3100
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "X",
+          "metric": "link_clicks",
+          "value": 2600
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "LinkedIn",
+          "metric": "impressions",
+          "value": 38000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "LinkedIn",
+          "metric": "impressions",
+          "value": 41000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "LinkedIn",
+          "metric": "engagements",
+          "value": 1450
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "LinkedIn",
+          "metric": "engagements",
+          "value": 1600
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "LinkedIn",
+          "metric": "followers_gained",
+          "value": 120
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "LinkedIn",
+          "metric": "followers_gained",
+          "value": 135
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Telegram",
+          "metric": "members",
+          "value": 18400
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Telegram",
+          "metric": "members",
+          "value": 18050
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Telegram",
+          "metric": "messages",
+          "value": 2300
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Telegram",
+          "metric": "messages",
+          "value": 1900
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Website",
+          "metric": "sessions",
+          "value": 52000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Website",
+          "metric": "sessions",
+          "value": 47000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Website",
+          "metric": "signups",
+          "value": 1180
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Website",
+          "metric": "signups",
+          "value": 990
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Email",
+          "metric": "open_rate_pct",
+          "value": 41.5
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Email",
+          "metric": "open_rate_pct",
+          "value": 43.0
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Email",
+          "metric": "click_rate_pct",
+          "value": 3.9
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Email",
+          "metric": "click_rate_pct",
+          "value": 4.4
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Paid",
+          "metric": "spend_usd",
+          "value": 6200
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Paid",
+          "metric": "spend_usd",
+          "value": 6000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "Paid",
+          "metric": "conversions",
+          "value": 410
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "Paid",
+          "metric": "conversions",
+          "value": 455
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "KOLs",
+          "metric": "spend_usd",
+          "value": 8700
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "KOLs",
+          "metric": "spend_usd",
+          "value": 5000
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "KOLs",
+          "metric": "signups",
+          "value": 620
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-16",
+          "channel": "KOLs",
+          "metric": "signups",
+          "value": 330
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
