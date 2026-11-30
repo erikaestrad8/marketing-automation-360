@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 02 Campaign brief generator\nFill in a short form and get a full-funnel (360) campaign brief back: objective, KPIs, audience insight, key message, channel plan, timeline and budget split.\n\n**Set up**\n1. Open **Settings**: add your brand details, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Briefs`.\n4. Open the form URL from **Campaign brief form** and submit a test brief.",
+        "content": "## 02 Campaign brief generator\nFill in a short form and get a full-funnel (360) campaign brief back: objective, KPIs, audience insight, key message, channel plan, timeline and budget split.\n\n**Set up**\n1. Open **Settings**: add your brand details, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Briefs`.\n4. Open the form URL from **Campaign brief form** and submit a test brief.",
         "height": 320,
         "width": 560,
         "color": 5
@@ -96,7 +96,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_voice: 'Clear, confident and friendly. Explains things simply. No hype.',\n    channels_available: [\n      'X', 'LinkedIn', 'Telegram', 'Discord', 'YouTube', 'TikTok', 'Instagram', 'Email',\n      'Paid social', 'Search ads', 'SEO', 'KOLs and creators', 'PR', 'Events', 'Partnerships',\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_voice: 'Clear, confident and friendly. Explains things simply. No hype.',\n    channels_available: [\n      'X', 'LinkedIn', 'Telegram', 'Discord', 'YouTube', 'TikTok', 'Instagram', 'Email',\n      'Paid social', 'Search ads', 'SEO', 'KOLs and creators', 'PR', 'Events', 'Partnerships',\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "0fe44398-c461-2102-86d3-67021b220ae7",
       "name": "Settings",
@@ -143,7 +143,7 @@
         }
       },
       "id": "a748a998-e5ce-fc01-f731-23ecc264e052",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -157,7 +157,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "9f326de7-a828-0fe6-df2f-16e67af257a6",
       "name": "Read AI reply",
@@ -271,14 +271,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

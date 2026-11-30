@@ -15,7 +15,7 @@ flowchart LR
   n0(["Campaign brief form"])
   n1["Settings"]
   n2["Build request"]
-  n3{{"Ask Claude"}}
+  n3{{"Ask AI"}}
   n4["Read AI reply"]
   n5["Render brief"]
   n6["Format message"]
