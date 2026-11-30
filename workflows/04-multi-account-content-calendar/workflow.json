@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 04 Multi-account content calendar\nEvery afternoon it reads tomorrow's briefs from your content calendar sheet, drafts a post for each account in that account's own voice, writes the drafts back into the sheet and sends the team one approval digest.\n\nSample rows are pinned to **Read content calendar**, so you can test right away. Unpin it when you connect your real sheet.\n\n**Set up**\n1. Open **Settings**: describe each account's voice, add webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Calendar` tab template.",
+        "content": "## 04 Multi-account content calendar\nEvery afternoon it reads tomorrow's briefs from your content calendar sheet, drafts a post for each account in that account's own voice, writes the drafts back into the sheet and sends the team one approval digest.\n\nSample rows are pinned to **Read content calendar**, so you can test right away. Unpin it when you connect your real sheet.\n\n**Set up**\n1. Open **Settings**: describe each account's voice, add webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Calendar` tab template.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    days_ahead: 1, // draft posts dated up to this many days ahead (overdue briefs are included too)\n\n    // One entry per account. The \"account\" column in the sheet must match these names.\n    accounts: {\n      'Corporate': {\n        platform: 'X',\n        voice: 'Credible, informed and calm. Speaks to builders, partners and investors.',\n        rules: ['No price talk', 'Link to sources when citing news'],\n      },\n      'Wallet app': {\n        platform: 'X',\n        voice: 'Helpful and practical. Short tips, clear steps, product updates.',\n        rules: ['Never ask users to share a recovery phrase', 'Send support questions to the help center'],\n      },\n      'Card product': {\n        platform: 'X',\n        voice: 'Everyday and upbeat. Real spending moments, no jargon.',\n        rules: ['Mention regional availability when relevant'],\n      },\n      'Company LinkedIn': {\n        platform: 'LinkedIn',\n        voice: 'Professional and human. Team news, milestones and industry views.',\n        rules: ['120 to 200 words', 'No emojis'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    days_ahead: 1, // draft posts dated up to this many days ahead (overdue briefs are included too)\n\n    // One entry per account. The \"account\" column in the sheet must match these names.\n    accounts: {\n      'Corporate': {\n        platform: 'X',\n        voice: 'Credible, informed and calm. Speaks to builders, partners and investors.',\n        rules: ['No price talk', 'Link to sources when citing news'],\n      },\n      'Wallet app': {\n        platform: 'X',\n        voice: 'Helpful and practical. Short tips, clear steps, product updates.',\n        rules: ['Never ask users to share a recovery phrase', 'Send support questions to the help center'],\n      },\n      'Card product': {\n        platform: 'X',\n        voice: 'Everyday and upbeat. Real spending moments, no jargon.',\n        rules: ['Mention regional availability when relevant'],\n      },\n      'Company LinkedIn': {\n        platform: 'LinkedIn',\n        voice: 'Professional and human. Team news, milestones and industry views.',\n        rules: ['120 to 200 words', 'No emojis'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "2f31d5c5-61bd-df01-6bdc-763c28d23b91",
       "name": "Settings",
@@ -141,7 +141,7 @@
         }
       },
       "id": "51e8192a-3e70-7318-4e80-30c5f3c0c137",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -155,7 +155,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "d42377c0-c604-a3d2-7807-d60c27dd3720",
       "name": "Read AI reply",
@@ -304,14 +304,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

@@ -18,7 +18,7 @@ flowchart LR
   n3["Read content calendar"]
   n4["Pick posts to draft"]
   n5["Build request"]
-  n6{{"Ask Claude"}}
+  n6{{"Ask AI"}}
   n7["Read AI reply"]
   n8["Build approval digest"]
   n9["Send to Slack or Discord"]
