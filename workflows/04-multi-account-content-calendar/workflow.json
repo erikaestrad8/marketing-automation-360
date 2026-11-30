@@ -1,0 +1,450 @@
+{
+  "name": "04 Multi-account content calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 04 Multi-account content calendar\nEvery afternoon it reads tomorrow's briefs from your content calendar sheet, drafts a post for each account in that account's own voice, writes the drafts back into the sheet and sends the team one approval digest.\n\nSample rows are pinned to **Read content calendar**, so you can test right away. Unpin it when you connect your real sheet.\n\n**Set up**\n1. Open **Settings**: describe each account's voice, add webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Calendar` tab template.",
+        "height": 380,
+        "width": 560,
+        "color": 5
+      },
+      "id": "c370894c-c31b-d16e-e829-4cafd62f84fa",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "18e4b0b9-2e67-7455-7f75-f16597de89f6",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "id": "5cbcd61c-ab62-485d-8626-056d1d19f4ab",
+      "name": "Every day 4pm",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    days_ahead: 1, // draft posts dated up to this many days ahead (overdue briefs are included too)\n\n    // One entry per account. The \"account\" column in the sheet must match these names.\n    accounts: {\n      'Corporate': {\n        platform: 'X',\n        voice: 'Credible, informed and calm. Speaks to builders, partners and investors.',\n        rules: ['No price talk', 'Link to sources when citing news'],\n      },\n      'Wallet app': {\n        platform: 'X',\n        voice: 'Helpful and practical. Short tips, clear steps, product updates.',\n        rules: ['Never ask users to share a recovery phrase', 'Send support questions to the help center'],\n      },\n      'Card product': {\n        platform: 'X',\n        voice: 'Everyday and upbeat. Real spending moments, no jargon.',\n        rules: ['Mention regional availability when relevant'],\n      },\n      'Company LinkedIn': {\n        platform: 'LinkedIn',\n        voice: 'Professional and human. Team news, milestones and industry views.',\n        rules: ['120 to 200 words', 'No emojis'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "2f31d5c5-61bd-df01-6bdc-763c28d23b91",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calendar",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "1a420ae6-f1f2-e93e-3714-e1eec103bf08",
+      "name": "Read content calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst today = new Date();\ntoday.setHours(0, 0, 0, 0);\nconst limit = new Date(today.getTime() + (s.days_ahead + 1) * 24 * 60 * 60 * 1000);\n\nconst picked = [];\nfor (const item of $input.all()) {\n  const row = item.json;\n  if (String(row.status || '').trim().toLowerCase() !== 'brief') continue;\n\n  const date = row.date ? new Date(row.date) : null;\n  if (date && !isNaN(date) && date >= limit) continue; // too far ahead\n\n  const profile = s.accounts[row.account] || { platform: 'X', voice: 'Use the house voice', rules: [] };\n  picked.push({ json: { ...row, profile, unknown_account: !s.accounts[row.account] } });\n}\n\nreturn picked; // nothing to draft means the workflow stops here\n"
+      },
+      "id": "4c62e487-f962-557c-6081-b9079a9920cf",
+      "name": "Pick posts to draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst row = $json;\nconst p = row.profile;\nconst limits = p.platform === 'X'\n  ? '280 characters or fewer. Count any link as 23 characters.'\n  : '120 to 200 words. First line must make sense on its own.';\n\nconst system = `You write posts for the \"${row.account}\" account on ${p.platform}.\nVoice: ${p.voice}\nAccount rules:\n- ${p.rules.join('\\n- ') || 'none'}\nHouse rules:\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\nLength: ${limits}\nUse only the facts in the brief. Reply with JSON only.`;\n\nconst user = `Content pillar: ${row.pillar}\nBrief: ${row.brief}\nLink: ${row.link || 'none'}\n\nReturn this JSON:\n{ \"draft\": \"\", \"alt_version\": \"a second take with a different hook\", \"notes_for_reviewer\": \"\" }`;\n\nreturn {\n  json: {\n    context: { row_id: row.row_id, date: row.date, account: row.account, platform: p.platform, brief: row.brief },\n    llm_request: { model: s.anthropic_model, max_tokens: 1200, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "ce2cebca-72bf-dcb9-98ff-577a7bd9d073",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "51e8192a-3e70-7318-4e80-30c5f3c0c137",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "d42377c0-c604-a3d2-7807-d60c27dd3720",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst drafts = $input.all().map((i) => i.json);\nconst text = [\n  bold(`${drafts.length} drafts ready for review`),\n  'Approve by changing the status to Approved in the Calendar sheet.',\n  '',\n  ...drafts.map((d) => [\n    bold(`${d.account} (${d.platform}), ${d.date}, row ${d.row_id}`),\n    d.draft || d.raw_reply,\n    d.alt_version ? `Alt: ${d.alt_version}` : '',\n    d.notes_for_reviewer ? `Note: ${d.notes_for_reviewer}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "3adb6755-cddd-47a8-ea9d-db7b2be335f6",
+      "name": "Build approval digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "7a9d02f1-1358-955a-bb1b-54b2de390421",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  json: {\n    row_id: $json.row_id,\n    draft: $json.draft || $json.raw_reply || '',\n    alt_version: $json.alt_version || '',\n    status: 'Needs review',\n    drafted_at: new Date().toISOString().slice(0, 16).replace('T', ' '),\n    notes: $json.notes_for_reviewer || '',\n  },\n};\n"
+      },
+      "id": "1b176cb4-2d5c-15d4-f645-8ca52306f388",
+      "name": "Prepare row update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calendar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "66d14488-d272-04b9-8a4d-b6203b3432ca",
+      "name": "Write drafts to calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 4pm": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read content calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read content calendar": {
+      "main": [
+        [
+          {
+            "node": "Pick posts to draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick posts to draft": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Build approval digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare row update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build approval digest": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare row update": {
+      "main": [
+        [
+          {
+            "node": "Write drafts to calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read content calendar": [
+      {
+        "json": {
+          "row_id": "c-001",
+          "date": "2026-11-28",
+          "account": "Corporate",
+          "pillar": "Industry view",
+          "brief": "Our take on why self-custody matters more after this year's exchange failures. Link to our blog.",
+          "link": "https://example.com/blog/self-custody",
+          "status": "Brief",
+          "draft": "",
+          "alt_version": "",
+          "drafted_at": "",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-002",
+          "date": "2026-11-28",
+          "account": "Wallet app",
+          "pillar": "How-to",
+          "brief": "Tip: how to back up your recovery phrase safely. Paper, not screenshots. Never share it.",
+          "link": "https://example.com/help/backup",
+          "status": "Brief",
+          "draft": "",
+          "alt_version": "",
+          "drafted_at": "",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-003",
+          "date": "2026-11-28",
+          "account": "Card product",
+          "pillar": "Everyday use",
+          "brief": "Holiday travel: the card works in 40+ currencies with no foreign transaction fee.",
+          "link": "https://example.com/card",
+          "status": "Brief",
+          "draft": "",
+          "alt_version": "",
+          "drafted_at": "",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-004",
+          "date": "2026-11-28",
+          "account": "Company LinkedIn",
+          "pillar": "Team",
+          "brief": "Welcome our new Head of Partnerships, Maria Santos, who joins from a regional payments company.",
+          "link": "",
+          "status": "Brief",
+          "draft": "",
+          "alt_version": "",
+          "drafted_at": "",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-005",
+          "date": "2026-11-27",
+          "account": "Wallet app",
+          "pillar": "Product update",
+          "brief": "Version 4.2 adds address book labels.",
+          "link": "",
+          "status": "Approved",
+          "draft": "Already approved, skipped",
+          "alt_version": "",
+          "drafted_at": "2026-11-26",
+          "notes": ""
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
