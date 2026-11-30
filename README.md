@@ -1,8 +1,8 @@
 # Marketing automation 360
 
-Twelve n8n workflows that cover the full marketing funnel: research, planning, content, social, localization, community, KOLs, PR, lifecycle email, paid, SEO and reporting. Each one runs on the Claude API, with code checks before anything reaches a person.
+I'm Erika Estrada, a marketing lead with 8+ years in Web3 and fintech at companies like EMURGO, NEAR Protocol and Paxful. For most of that time I've been the one person covering social, content, community, KOLs and PR at once. These are the automations I built so a small team can run every channel without dropping any of them.
 
-I'm Erika Estrada, a marketing lead with 8+ years in Web3 and fintech at companies like EMURGO, NEAR Protocol and Paxful. I build AI systems that let a small marketing team run every channel. This repo is where I keep them.
+There are twelve n8n workflows here, one for each part of the funnel: research, planning, content, social, localization, community, KOLs, PR, lifecycle email, paid, SEO and reporting. The AI steps run on the Claude API, and plain code checks the output before anything reaches a person.
 
 ## The funnel
 
@@ -51,17 +51,17 @@ flowchart LR
 | 11 | SEO and content strategy | [SEO content brief builder](workflows/11-seo-content-brief-builder) | Form | A keyword in, a writer-ready SEO brief out, built from real Google autocomplete searches and a competitor's headings. |
 | 12 | Analytics and reporting | [Weekly marketing report](workflows/12-weekly-marketing-report) | Every Monday 8am | Week-over-week change for every channel and metric, written up as a report with wins, concerns and next steps. |
 
-## How they're built
+## How I build them
 
-- **One Settings node per workflow.** Brand voice, house rules, targets, links and webhook URLs all sit at the start, so changes never mean hunting through nodes.
-- **Direct Claude API calls.** Every AI step is an HTTP Request to the Claude API with the full prompt visible in the node before it. Swapping the model is a one-line change.
-- **Code checks after the AI.** Brand rules, glossary terms, scam patterns, character limits and score thresholds are checked in plain JavaScript before anything reaches a person.
-- **Humans approve what goes outside.** Pitches, welcome emails and social drafts wait for review by default.
-- **Sample data included.** Workflows that read from a sheet or a webhook ship with sample data pinned, so **Test workflow** works on the first click.
+- **One Settings node per workflow.** Brand voice, house rules, targets, links and webhook URLs all sit at the start. Changing something never means hunting through nodes.
+- **Prompts you can read.** Every AI step is a plain HTTP request to the Claude API, with the full prompt visible in the node before it. Switching models is a one-line change.
+- **Code checks after the AI.** I don't trust a model to follow brand rules on its own. Glossary terms, scam patterns, character limits and score thresholds are all checked in plain JavaScript.
+- **People approve anything that goes outside.** Pitches, welcome emails and social drafts wait for review by default.
+- **Sample data included.** Workflows that read from a sheet or a webhook come with sample data pinned, so **Test workflow** works on the first click.
 
-## Get started
+## Try them
 
-1. Read [SETUP.md](SETUP.md) (about 15 minutes the first time).
+1. Follow [SETUP.md](SETUP.md). It takes about 15 minutes the first time.
 2. Upload [templates/marketing-automation-360-sheet.xlsx](templates/marketing-automation-360-sheet.xlsx) to Google Drive and open it as a Google Sheet. It has every tab and header the workflows use.
 3. Import any `workflow.json` from the [workflows](workflows) folder into n8n.
 
@@ -75,4 +75,4 @@ n8n, Claude API, Google Sheets, Gmail, Slack, Discord, RSS, Google autocomplete 
 - X: [your X handle]
 - Email: [your email]
 
-MIT licensed, so anyone can use and adapt them.
+MIT licensed. Use them, adapt them and tell me what you build.

@@ -1,6 +1,6 @@
 # Setup
 
-This takes about 15 minutes the first time. After that, each new workflow takes 2 or 3 minutes.
+This is how I set up every workflow in this repo. The first one takes about 15 minutes. After that, each new workflow takes 2 or 3 minutes.
 
 ## 1. Get n8n
 
