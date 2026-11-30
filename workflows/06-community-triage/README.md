@@ -2,12 +2,12 @@
 
 **Pillar:** Community management  
 **Funnel stage:** Retention  
-**Runs on:** Webhook (your bot)
+**Runs:** Webhook from a Telegram or Discord bot
 
-Sorts every Telegram or Discord message, drafts a reply from your FAQ and pings mods on scams and urgent issues.
+It sorts every community message, drafts a reply from the FAQ and alerts mods to scams and urgent issues.
 
-## The problem
-Busy community channels bury real support issues, and scammers move fast. Mods end up answering the same five questions while risky messages slip past.
+## Why I built it
+In busy Web3 channels, real support issues get buried and scammers move fast. Mods end up answering the same five questions while risky messages slip past. I wanted the repeat questions handled and the dangerous ones flagged right away.
 
 ## How it works
 ```mermaid
@@ -37,30 +37,29 @@ flowchart LR
   n10 --> n11
 ```
 
-1. Your bot sends each new message to the webhook (sample message pinned for testing).
-2. Claude labels the category, sentiment and urgency, then drafts a reply using only your FAQ.
+1. The bot sends each new message to the webhook. A sample message is pinned for testing.
+2. The AI step labels the category, sentiment and urgency, then drafts a reply using only the FAQ.
 3. Hard-coded safety rules run after the AI and catch recovery phrase, private key and fake support patterns.
 4. The bot gets the suggested reply back right away, so it can post it or hand it to a mod.
 5. Urgent or risky messages trigger a mod alert. Every message is logged to Google Sheets.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Community log` (output): [community-log.csv](../../templates/community-log.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Community log` tab ([community-log.csv](../../templates/community-log.csv))
+- A Slack or Discord incoming webhook
 - A Telegram or Discord bot (or any tool) that can POST each new message to the webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `faq`: your real questions and answers
 - `official_links`
 - `reply_style`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## Test it with a real request
+## Testing with a real request
 A sample message is pinned to the webhook node, so **Test workflow** works right away. To send your own, copy the test URL from the **Incoming message** node and run:
 
 ```bash
@@ -69,15 +68,15 @@ curl -X POST 'YOUR_TEST_WEBHOOK_URL' \
   -d '{"platform":"Discord","username":"sam","channel":"support","message":"My transaction has been pending for 2 hours","message_link":""}'
 ```
 
-The response is the triage result with a suggested reply your bot can post or hand to a mod.
+The response is the triage result, with a suggested reply the bot can post or hand to a mod.
 
-## What to measure
+## How I measure it
 - First response time
 - Share of messages answered from the FAQ
 - Scam messages caught before a user reports losing funds
 
-## From my work
-Community work has been part of every role I've had in Web3, including crisis comms when a product winds down.
+## Where it comes from
+Community has been part of every role I've had in Web3, including crisis comms when a product winds down.
 
 ## Built with
 n8n Webhook, Claude API, JavaScript safety rules, Google Sheets, Slack or Discord
@@ -85,4 +84,4 @@ n8n Webhook, Claude API, JavaScript safety rules, Google Sheets, Slack or Discor
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
