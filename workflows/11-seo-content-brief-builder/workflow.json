@@ -1,0 +1,503 @@
+{
+  "name": "11 SEO content brief builder",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 11 SEO content brief builder\nEnter a keyword and get a full content brief: search intent, title and meta options, H2 and H3 outline, FAQs and internal link ideas. It pulls real related searches from Google autocomplete and, if you add a competitor URL, reads that page's headings so the brief can beat it.\n\n**Set up**\n1. Open **Settings**: add your site, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `SEO briefs`.\n4. Open the form URL and submit a keyword.",
+        "height": 360,
+        "width": 560,
+        "color": 5
+      },
+      "id": "26fe3d23-0e88-7060-229a-ca7bba58f799",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "SEO content brief",
+        "formDescription": "One keyword per brief. The brief lands in Slack or Discord in about a minute.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Target keyword",
+              "placeholder": "e.g. how to back up a crypto wallet",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Audience"
+            },
+            {
+              "fieldLabel": "Page goal",
+              "fieldType": "textarea",
+              "placeholder": "What should the reader do after reading?"
+            },
+            {
+              "fieldLabel": "Competitor URL to beat",
+              "placeholder": "https:// (optional)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a43017e5-f365-8dc5-2d00-a0633124fb84",
+      "name": "SEO brief form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "a7aa3d7e-678c-345a-b72c-f99f0732fa57"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    site: 'yourbrand.com',\n    language: 'en', // Google autocomplete language\n    existing_pages: [\n      // Your pages the brief can suggest linking to\n      { title: 'Help center: back up your wallet', url: 'https://yourbrand.com/help/backup' },\n      { title: 'Download the app', url: 'https://yourbrand.com/download' },\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "5494700c-2bfd-030f-d179-5b61054a7fd1",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('SEO brief form').first().json;\nconst keyword = String(f['Target keyword']).trim();\nconst variations = [keyword, `${keyword} how`, `${keyword} best`, `${keyword} vs`, `${keyword} for`, `what is ${keyword}`, `${keyword} without`];\nreturn variations.map((q) => ({ json: { q } }));\n"
+      },
+      "id": "0afbae7d-7b90-9e5b-cfde-9ffe2db946bb",
+      "name": "Build query variations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://suggestqueries.google.com/complete/search",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "client",
+              "value": "firefox"
+            },
+            {
+              "name": "hl",
+              "value": "={{ $('Settings').first().json.language }}"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            }
+          ]
+        }
+      },
+      "id": "8f4411ec-dd96-c042-a5f7-e686f01aef48",
+      "name": "Google autocomplete",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('SEO brief form').first().json;\nconst keyword = String(f['Target keyword']).trim().toLowerCase();\nconst related = new Set();\n\nfor (const item of $input.all()) {\n  try {\n    const parsed = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n    const suggestions = Array.isArray(parsed) ? parsed[1] : [];\n    (suggestions || []).forEach((sug) => {\n      if (sug && sug.toLowerCase() !== keyword) related.add(sug);\n    });\n  } catch (error) {\n    // autocomplete is a bonus, so a failed call is skipped\n  }\n}\n\nreturn [{\n  json: {\n    keyword: f['Target keyword'],\n    audience: f['Audience'] || '',\n    goal: f['Page goal'] || '',\n    competitor_url: String(f['Competitor URL to beat'] || '').trim(),\n    related_searches: [...related].slice(0, 30),\n  },\n}];\n"
+      },
+      "id": "2060f149-1e2f-c497-b2af-819094fe945f",
+      "name": "Collect related searches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5d3bf5da-b157-1443-8134-c3cec8daeef7",
+              "leftValue": "={{ $json.competitor_url.startsWith('http') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "27207574-1cd0-07bb-bc37-7af7146c3499",
+      "name": "Competitor URL given?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.competitor_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "a7debf80-8a62-2031-dd1c-fab60e9bd11b",
+      "name": "Fetch competitor page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        244.0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = String($input.first().json.data || '');\nconst clean = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, \"'\").replace(/\\s+/g, ' ').trim();\nconst grab = (tag) => [...html.matchAll(new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)</${tag}>`, 'gi'))].map((m) => clean(m[1])).filter(Boolean);\n\nconst title = grab('title')[0] || '';\nconst headings = [\n  ...grab('h1').map((h) => 'H1: ' + h),\n  ...grab('h2').map((h) => 'H2: ' + h),\n  ...grab('h3').map((h) => 'H3: ' + h),\n].slice(0, 60);\nconst words = clean(html.replace(/<script[\\s\\S]*?<\\/script>|<style[\\s\\S]*?<\\/style>/gi, '')).split(' ').length;\n\nreturn [{ json: { competitor_title: title, competitor_headings: headings, competitor_word_count: words } }];\n"
+      },
+      "id": "934b84f6-2a76-2d03-c7bb-9de1ca7fad91",
+      "name": "Extract headings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        244.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst base = $('Collect related searches').first().json;\nconst comp = $('Extract headings').isExecuted ? $('Extract headings').first().json : null;\n\nconst system = `You are an SEO content strategist for ${s.site}. Write a content brief a writer can follow without asking questions.\nRules:\n- Base related keywords and FAQs on the real related searches given. Do not invent search volumes.\n- Match search intent first. Plan to be more useful than the competitor page, not longer for its own sake.\n- Suggest internal links only from the list of existing pages.\n- ${s.house_rules.join('\\n- ')}\nReply with JSON only.`;\n\nconst user = `Target keyword: ${base.keyword}\nAudience: ${base.audience || 'not given'}\nPage goal: ${base.goal || 'not given'}\nRelated searches from Google autocomplete:\n${base.related_searches.map((r) => '- ' + r).join('\\n') || 'none found'}\n\n${comp ? `Competitor page: ${base.competitor_url}\\nTitle: ${comp.competitor_title}\\nAbout ${comp.competitor_word_count} words\\nHeadings:\\n${comp.competitor_headings.join('\\n')}` : 'No competitor page given.'}\n\nExisting pages for internal links:\n${s.existing_pages.map((p) => `- ${p.title}: ${p.url}`).join('\\n')}\n\nReturn this JSON:\n{\n  \"search_intent\": \"informational, commercial, transactional or navigational, plus one sentence\",\n  \"secondary_keywords\": [\"\"],\n  \"title_options\": [\"\"],\n  \"meta_description\": \"under 155 characters\",\n  \"url_slug\": \"\",\n  \"outline\": [{ \"h2\": \"\", \"h3\": [\"\"], \"notes\": \"what to cover and why\" }],\n  \"faqs\": [{ \"question\": \"\", \"answer_hint\": \"\" }],\n  \"internal_links\": [{ \"anchor\": \"\", \"url\": \"\" }],\n  \"word_count_target\": 0,\n  \"how_we_beat_the_competitor\": \"\",\n  \"cta\": \"\"\n}`;\n\nreturn [{\n  json: {\n    context: { submitted_at: new Date().toISOString(), keyword: base.keyword, competitor_url: base.competitor_url, related_count: base.related_searches.length },\n    llm_request: { model: s.anthropic_model, max_tokens: 3500, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "28bb8ca7-abb5-74eb-74ce-0585bd1fcc13",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2ef58be7-e401-d94a-8481-a037a1f0ff91",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "beeba7be-e202-a390-71c6-2febbae1d9d6",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nif (r.parse_error) return { json: { submitted_at: r.submitted_at, keyword: r.keyword, title: '', meta_description: '', word_count_target: '', brief_markdown: r.raw_reply } };\n\nconst bullets = (arr, fn) => (arr || []).map((x) => '- ' + fn(x)).join('\\n');\nconst md = [\n  `# SEO brief: ${r.keyword}`,\n  `Intent: ${r.search_intent}`,\n  `Target length: about ${r.word_count_target} words`,\n  `## Title options\\n${bullets(r.title_options, (x) => x)}`,\n  `## Meta description\\n${r.meta_description}`,\n  `## URL\\n/${r.url_slug}`,\n  `## Secondary keywords\\n${(r.secondary_keywords || []).join(', ')}`,\n  `## Outline\\n${(r.outline || []).map((o) => `### ${o.h2}\\n${bullets(o.h3, (h) => h)}\\n${o.notes}`).join('\\n\\n')}`,\n  `## FAQs\\n${bullets(r.faqs, (f) => `${f.question} (${f.answer_hint})`)}`,\n  `## Internal links\\n${bullets(r.internal_links, (l) => `${l.anchor}: ${l.url}`)}`,\n  `## How we beat the competitor\\n${r.how_we_beat_the_competitor || 'No competitor given'}`,\n  `## Call to action\\n${r.cta}`,\n].join('\\n\\n');\n\nreturn {\n  json: {\n    submitted_at: r.submitted_at,\n    keyword: r.keyword,\n    title: (r.title_options || [])[0] || '',\n    meta_description: r.meta_description || '',\n    word_count_target: r.word_count_target || '',\n    brief_markdown: md,\n  },\n};\n"
+      },
+      "id": "d4826287-95e7-30ff-8d8e-c4d8fc0d40e9",
+      "name": "Render brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nreturn toMessages(r.brief_markdown);\n"
+      },
+      "id": "67b09158-a8ab-7419-88fa-6b5f903c280a",
+      "name": "Format message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "25f36bb8-5eeb-f945-908e-c46df2e6a9ea",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SEO briefs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "25e5abac-69f6-b9e8-0cf9-57377dfb46bc",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2880,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "SEO brief form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build query variations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build query variations": {
+      "main": [
+        [
+          {
+            "node": "Google autocomplete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google autocomplete": {
+      "main": [
+        [
+          {
+            "node": "Collect related searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect related searches": {
+      "main": [
+        [
+          {
+            "node": "Competitor URL given?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor URL given?": {
+      "main": [
+        [
+          {
+            "node": "Fetch competitor page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch competitor page": {
+      "main": [
+        [
+          {
+            "node": "Extract headings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract headings": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Render brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render brief": {
+      "main": [
+        [
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
