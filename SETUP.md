@@ -15,7 +15,7 @@ Go to **Credentials > Add credential** and create these once. Every workflow reu
 
 | Credential | Type in n8n | What to enter | Used by |
 |---|---|---|---|
-| Anthropic API key | **Header Auth** | Name: `x-api-key`. Value: your key from console.anthropic.com | Every **Ask Claude** node |
+| Anthropic API key | **Header Auth** | Name: `x-api-key`. Value: your key from console.anthropic.com | Every **Ask AI** node |
 | Google Sheets | **Google Sheets OAuth2 API** | Sign in with Google | Every Google Sheets node |
 | Gmail | **Gmail OAuth2** | Sign in with Google | Only workflow 09 |
 
@@ -41,7 +41,7 @@ The file has every tab the workflows read from or write to, with the right heade
 ## 5. Connect it
 
 1. Open the **Settings** node. Paste your `notify_webhook_url` and `sheet_url`, set `notify_platform` to `slack` or `discord`, then edit the brand and workflow settings.
-2. Open each **Ask Claude** node and choose your Anthropic Header Auth credential under Authentication.
+2. Open each **Ask AI** node and choose your Anthropic Header Auth credential under Authentication.
 3. Open each Google Sheets node and choose your Google credential.
 4. Save.
 
@@ -59,11 +59,11 @@ Toggle the workflow to **Active**. Schedules start running and forms get a perma
 
 ## Using a different AI model
 
-The model is set by `anthropic_model` in each Settings node. To use another provider, swap the URL, headers and body in the **Ask Claude** HTTP Request node and update the **Read AI reply** node to read that provider's response format.
+The model is set by `anthropic_model` in each Settings node. To use another provider, swap the URL, headers and body in the **Ask AI** HTTP Request node and update the **Read AI reply** node to read that provider's response format.
 
 ## Troubleshooting
 
-- **401 or 403 on Ask Claude**: the Header Auth name must be exactly `x-api-key`.
+- **401 or 403 on Ask AI**: the Header Auth name must be exactly `x-api-key`.
 - **Google Sheets says the sheet was not found**: the tab name must match exactly, including capital letters and spaces.
 - **Nothing posts to Slack or Discord**: check the webhook URL in Settings and that `notify_platform` matches it.
 - **A row says "Could not read the AI reply"**: the model returned something that wasn't valid JSON. Run it again. If it keeps happening, raise `max_tokens` in the Build request node.
