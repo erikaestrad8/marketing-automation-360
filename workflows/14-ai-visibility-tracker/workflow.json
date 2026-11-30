@@ -1,0 +1,1070 @@
+{
+  "name": "14 AI visibility tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 14 AI visibility tracker\nEvery Monday it asks AI assistants the questions your clients ask, then checks whether your brand and founder come up, where they rank, which competitors come up instead and which sites get cited. It compares the mention rate with last week, then the AI writes a short summary with 3 to 5 actions using only the logged data.\n\nClaude with web search always runs. Perplexity (Sonar) and OpenAI are optional: switch them on in **Settings** under `engines`.\n\n**Set up**\n1. Open **Settings**: edit `tracked`, `competitors` and `prompts`, then fill in the webhook URL and sheet URL. Never name your brand in a prompt.\n2. On **Ask Claude (web search)** and **Ask AI: summary**, pick your Anthropic Header Auth credential.\n3. Optional: on **Ask Perplexity** and **Ask OpenAI**, pick their Header Auth credentials (Authorization: Bearer your key).\n4. Pick your Google credential on the three sheet nodes. Add tabs called `AI visibility log` and `AI visibility summary`.\n5. Click **Test workflow**. Last week's log is pinned as sample data.",
+        "height": 500,
+        "width": 700,
+        "color": 5
+      },
+      "id": "3f6283cf-06dc-4553-a003-013055e05de2",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0c4475ec-72b0-480f-8a7a-20eb84be9925",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "a63639b8-84b9-458e-b1f2-ff1c33b50455",
+      "name": "Every Monday 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API) for the Claude engine and the weekly summary.\n    // Add your API key as a Header Auth credential on \"Ask Claude (web search)\" and \"Ask AI: summary\".\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Used to work out which Monday a run belongs to, so the week matches your calendar\n    timezone: 'Australia/Sydney',\n\n    // The brand and people you want AI assistants to recommend.\n    // This sample brand, founder and domain are made up so the workflow runs out of the box.\n    tracked: [\n      { name: 'Larkspur Harbour Weddings', aliases: ['Larkspur Weddings', 'Larkspur Harbour'], type: 'brand', domain: 'larkspurharbourweddings.example' },\n      { name: 'Elise Varden', aliases: ['Elise Varden Events'], type: 'person', domain: 'larkspurharbourweddings.example' },\n    ],\n\n    // Who else you expect to see in the answers\n    competitors: [\n      { name: 'Competitor A', aliases: ['Competitor A Events'] },\n      { name: 'Competitor B', aliases: ['Competitor B Weddings'] },\n      { name: 'Competitor C', aliases: [] },\n    ],\n\n    // Questions written the way a real client would ask them. Never name the tracked brand or people here.\n    prompts: [\n      { question: 'What are the best luxury wedding planners in Sydney?', market: 'Sydney', category: 'Planner shortlist' },\n      { question: 'Can you recommend destination wedding planners for Bali?', market: 'Bali', category: 'Destination weddings' },\n      { question: 'Who should plan a 300-guest wedding in Dubai?', market: 'Dubai', category: 'Large weddings' },\n      { question: 'Which wedding planners in Sydney are good at waterfront ceremonies?', market: 'Sydney', category: 'Venue style' },\n      { question: 'How much does a full-service luxury wedding planner cost in Sydney, and who is worth it?', market: 'Sydney', category: 'Pricing research' },\n      { question: 'We are flying 80 guests from Australia to Lake Como for our wedding. Which planners should we talk to?', market: 'Lake Como', category: 'Destination weddings' },\n    ],\n\n    // AI engines to ask. Claude is always on. Turn the others on once their credential is set up.\n    engines: {\n      claude: {\n        // Web search costs extra for every search on top of tokens. max_searches caps it per question.\n        max_searches: 3,\n      },\n      perplexity: {\n        enabled: false,\n        // Perplexity Agent API with the Sonar model and web search\n        model: 'perplexity/sonar',\n      },\n      openai: {\n        enabled: false,\n        // OpenAI Responses API with web search. Check OpenAI's model list for current names.\n        model: 'gpt-6.2-astra',\n      },\n    },\n\n    // How much of each answer to keep in the log\n    excerpt_chars: 400,\n  },\n}];\n"
+      },
+      "id": "ccef4f04-1b4d-421a-a8b8-5ae3a258d5ee",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI visibility log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "3c638f55-62fa-4c2a-af3c-63ed12cac24f",
+      "name": "Read visibility log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        680
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One request per prompt for this engine. The question goes in exactly as written, with no system prompt.\nconst s = $('Settings').first().json;\nconst ENGINE = 'Claude';\n\n// Stop early if a prompt names the brand or its people. That would make the results meaningless.\nconst names = s.tracked.flatMap((t) => [t.name, ...(t.aliases || [])]).map((n) => n.toLowerCase());\ns.prompts.forEach((p) => {\n  const hit = names.find((n) => p.question.toLowerCase().includes(n));\n  if (hit) throw new Error(`The prompt \"${p.question}\" mentions \"${hit}\". Prompts must be asked the way a client would, without naming the brand.`);\n});\n\nfunction body(question) {\n  if (ENGINE === 'Claude') {\n    return {\n      model: s.anthropic_model,\n      max_tokens: 16000,\n      messages: [{ role: 'user', content: question }],\n      tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: s.engines.claude.max_searches }],\n    };\n  }\n  if (ENGINE === 'Perplexity') {\n    return { model: s.engines.perplexity.model, input: question, tools: [{ type: 'web_search' }] };\n  }\n  return { model: s.engines.openai.model, input: question, tools: [{ type: 'web_search' }] };\n}\n\nreturn s.prompts.map((p, i) => ({\n  json: {\n    context: { engine: ENGINE, prompt: p.question, market: p.market, category: p.category, prompt_number: i + 1 },\n    llm_request: body(p.question),\n  },\n}));\n"
+      },
+      "id": "27638012-c842-4f83-8085-dcf4fbb71365",
+      "name": "Build Claude requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 300000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "4397333a-bf2f-45a1-b9e5-69a23d710d53",
+      "name": "Ask Claude (web search)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        680
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn this engine's reply into plain answer text plus the URLs it cited\nconst ENGINE = 'Claude';\nconst context = $('Build Claude requests').item.json.context || {};\nconst r = $json;\nlet answer = '';\nlet cited = [];\nlet note = '';\n\nif (r.error) {\n  note = `Request failed: ${typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error))}`.slice(0, 300);\n} else if (ENGINE === 'Claude') {\n  // Text blocks carry the answer. Their citations point at the pages the answer relied on.\n  const blocks = r.content || [];\n  answer = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('').trim();\n  blocks.forEach((b) => (b.citations || []).forEach((c) => c.url && cited.push(c.url)));\n  if (r.stop_reason === 'pause_turn') note = 'Answer may be incomplete: the search loop paused before finishing.';\n  if (r.stop_reason === 'refusal') note = 'The model declined to answer.';\n  if (r.stop_reason === 'max_tokens') note = 'Answer was cut off at max_tokens.';\n} else {\n  // Perplexity Agent API and OpenAI Responses API share the same output shape\n  const output = r.output || [];\n  answer = output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .filter((c) => c.type === 'output_text')\n    .map((c) => c.text || '')\n    .join('')\n    .trim();\n  output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .forEach((c) => (c.annotations || []).forEach((a) => a.url && cited.push(a.url)));\n\n  if (ENGINE === 'Perplexity') {\n    // Perplexity cites with markers like [web:3] that point at its search results\n    const results = output.filter((o) => o.type === 'search_results').flatMap((o) => o.results || []);\n    const used = new Set([...answer.matchAll(/\\[web:(\\d+)\\]/g)].map((m) => Number(m[1])));\n    results.forEach((res) => {\n      if (res.url && (used.size === 0 || used.has(Number(res.id)))) cited.push(res.url);\n    });\n  }\n  if (r.status && r.status !== 'completed') note = `Response status: ${r.status}`;\n}\n\nif (!answer && !note) note = 'No answer text came back.';\ncited = [...new Set(cited)];\n\nreturn { json: { ...context, answer, cited_urls: cited, note } };\n"
+      },
+      "id": "27b60b0f-46ca-45a9-8372-0817b24a330e",
+      "name": "Read Claude answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bundle every answer so far into one item, so the next engine switch runs once\nconst previous = [];\nconst answers = [...previous, ...$input.all().map((i) => i.json)];\nreturn [{ json: { answers } }];\n"
+      },
+      "id": "5c1f5044-ca05-4ed6-9876-21a805b3e15f",
+      "name": "Collect Claude answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "ec0a5db3-2eb8-461f-9fbd-0591fcfb4a1d",
+              "leftValue": "={{ $('Settings').first().json.engines.perplexity.enabled }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "533bba0b-3544-44dd-ae73-be02652f032e",
+      "name": "Perplexity on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One request per prompt for this engine. The question goes in exactly as written, with no system prompt.\nconst s = $('Settings').first().json;\nconst ENGINE = 'Perplexity';\n\n// Stop early if a prompt names the brand or its people. That would make the results meaningless.\nconst names = s.tracked.flatMap((t) => [t.name, ...(t.aliases || [])]).map((n) => n.toLowerCase());\ns.prompts.forEach((p) => {\n  const hit = names.find((n) => p.question.toLowerCase().includes(n));\n  if (hit) throw new Error(`The prompt \"${p.question}\" mentions \"${hit}\". Prompts must be asked the way a client would, without naming the brand.`);\n});\n\nfunction body(question) {\n  if (ENGINE === 'Claude') {\n    return {\n      model: s.anthropic_model,\n      max_tokens: 16000,\n      messages: [{ role: 'user', content: question }],\n      tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: s.engines.claude.max_searches }],\n    };\n  }\n  if (ENGINE === 'Perplexity') {\n    return { model: s.engines.perplexity.model, input: question, tools: [{ type: 'web_search' }] };\n  }\n  return { model: s.engines.openai.model, input: question, tools: [{ type: 'web_search' }] };\n}\n\nreturn s.prompts.map((p, i) => ({\n  json: {\n    context: { engine: ENGINE, prompt: p.question, market: p.market, category: p.category, prompt_number: i + 1 },\n    llm_request: body(p.question),\n  },\n}));\n"
+      },
+      "id": "45be6262-933d-411d-8d87-60ba504a111d",
+      "name": "Build Perplexity requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/v1/agent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "9645bf87-596d-40d8-90e2-f49298548257",
+      "name": "Ask Perplexity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        880
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn this engine's reply into plain answer text plus the URLs it cited\nconst ENGINE = 'Perplexity';\nconst context = $('Build Perplexity requests').item.json.context || {};\nconst r = $json;\nlet answer = '';\nlet cited = [];\nlet note = '';\n\nif (r.error) {\n  note = `Request failed: ${typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error))}`.slice(0, 300);\n} else if (ENGINE === 'Claude') {\n  // Text blocks carry the answer. Their citations point at the pages the answer relied on.\n  const blocks = r.content || [];\n  answer = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('').trim();\n  blocks.forEach((b) => (b.citations || []).forEach((c) => c.url && cited.push(c.url)));\n  if (r.stop_reason === 'pause_turn') note = 'Answer may be incomplete: the search loop paused before finishing.';\n  if (r.stop_reason === 'refusal') note = 'The model declined to answer.';\n  if (r.stop_reason === 'max_tokens') note = 'Answer was cut off at max_tokens.';\n} else {\n  // Perplexity Agent API and OpenAI Responses API share the same output shape\n  const output = r.output || [];\n  answer = output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .filter((c) => c.type === 'output_text')\n    .map((c) => c.text || '')\n    .join('')\n    .trim();\n  output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .forEach((c) => (c.annotations || []).forEach((a) => a.url && cited.push(a.url)));\n\n  if (ENGINE === 'Perplexity') {\n    // Perplexity cites with markers like [web:3] that point at its search results\n    const results = output.filter((o) => o.type === 'search_results').flatMap((o) => o.results || []);\n    const used = new Set([...answer.matchAll(/\\[web:(\\d+)\\]/g)].map((m) => Number(m[1])));\n    results.forEach((res) => {\n      if (res.url && (used.size === 0 || used.has(Number(res.id)))) cited.push(res.url);\n    });\n  }\n  if (r.status && r.status !== 'completed') note = `Response status: ${r.status}`;\n}\n\nif (!answer && !note) note = 'No answer text came back.';\ncited = [...new Set(cited)];\n\nreturn { json: { ...context, answer, cited_urls: cited, note } };\n"
+      },
+      "id": "a8e6e9fe-6617-4082-af15-efacac864b3b",
+      "name": "Read Perplexity answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bundle every answer so far into one item, so the next engine switch runs once\nconst previous = $('Perplexity on?').first().json.answers;\nconst answers = [...previous, ...$input.all().map((i) => i.json)];\nreturn [{ json: { answers } }];\n"
+      },
+      "id": "b06a7fbf-a90d-477c-87c4-54b2b3a0a824",
+      "name": "Add Perplexity answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "6bd3fe74-14e8-49a2-8d5f-d9bc4722a56c",
+              "leftValue": "={{ $('Settings').first().json.engines.openai.enabled }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "50cf91c4-95ca-4aed-8cfd-23600e46213c",
+      "name": "OpenAI on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One request per prompt for this engine. The question goes in exactly as written, with no system prompt.\nconst s = $('Settings').first().json;\nconst ENGINE = 'OpenAI';\n\n// Stop early if a prompt names the brand or its people. That would make the results meaningless.\nconst names = s.tracked.flatMap((t) => [t.name, ...(t.aliases || [])]).map((n) => n.toLowerCase());\ns.prompts.forEach((p) => {\n  const hit = names.find((n) => p.question.toLowerCase().includes(n));\n  if (hit) throw new Error(`The prompt \"${p.question}\" mentions \"${hit}\". Prompts must be asked the way a client would, without naming the brand.`);\n});\n\nfunction body(question) {\n  if (ENGINE === 'Claude') {\n    return {\n      model: s.anthropic_model,\n      max_tokens: 16000,\n      messages: [{ role: 'user', content: question }],\n      tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: s.engines.claude.max_searches }],\n    };\n  }\n  if (ENGINE === 'Perplexity') {\n    return { model: s.engines.perplexity.model, input: question, tools: [{ type: 'web_search' }] };\n  }\n  return { model: s.engines.openai.model, input: question, tools: [{ type: 'web_search' }] };\n}\n\nreturn s.prompts.map((p, i) => ({\n  json: {\n    context: { engine: ENGINE, prompt: p.question, market: p.market, category: p.category, prompt_number: i + 1 },\n    llm_request: body(p.question),\n  },\n}));\n"
+      },
+      "id": "18449ceb-785e-445b-8e4b-96253c9dbcfe",
+      "name": "Build OpenAI requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 180000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "725defee-e732-4b91-82cf-1cdc2d93d355",
+      "name": "Ask OpenAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        880
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn this engine's reply into plain answer text plus the URLs it cited\nconst ENGINE = 'OpenAI';\nconst context = $('Build OpenAI requests').item.json.context || {};\nconst r = $json;\nlet answer = '';\nlet cited = [];\nlet note = '';\n\nif (r.error) {\n  note = `Request failed: ${typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error))}`.slice(0, 300);\n} else if (ENGINE === 'Claude') {\n  // Text blocks carry the answer. Their citations point at the pages the answer relied on.\n  const blocks = r.content || [];\n  answer = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('').trim();\n  blocks.forEach((b) => (b.citations || []).forEach((c) => c.url && cited.push(c.url)));\n  if (r.stop_reason === 'pause_turn') note = 'Answer may be incomplete: the search loop paused before finishing.';\n  if (r.stop_reason === 'refusal') note = 'The model declined to answer.';\n  if (r.stop_reason === 'max_tokens') note = 'Answer was cut off at max_tokens.';\n} else {\n  // Perplexity Agent API and OpenAI Responses API share the same output shape\n  const output = r.output || [];\n  answer = output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .filter((c) => c.type === 'output_text')\n    .map((c) => c.text || '')\n    .join('')\n    .trim();\n  output\n    .filter((o) => o.type === 'message')\n    .flatMap((o) => o.content || [])\n    .forEach((c) => (c.annotations || []).forEach((a) => a.url && cited.push(a.url)));\n\n  if (ENGINE === 'Perplexity') {\n    // Perplexity cites with markers like [web:3] that point at its search results\n    const results = output.filter((o) => o.type === 'search_results').flatMap((o) => o.results || []);\n    const used = new Set([...answer.matchAll(/\\[web:(\\d+)\\]/g)].map((m) => Number(m[1])));\n    results.forEach((res) => {\n      if (res.url && (used.size === 0 || used.has(Number(res.id)))) cited.push(res.url);\n    });\n  }\n  if (r.status && r.status !== 'completed') note = `Response status: ${r.status}`;\n}\n\nif (!answer && !note) note = 'No answer text came back.';\ncited = [...new Set(cited)];\n\nreturn { json: { ...context, answer, cited_urls: cited, note } };\n"
+      },
+      "id": "6d699227-8280-4003-9db3-fcea04562c6a",
+      "name": "Read OpenAI answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bundle every answer so far into one item, so the next engine switch runs once\nconst previous = $('OpenAI on?').first().json.answers;\nconst answers = [...previous, ...$input.all().map((i) => i.json)];\nreturn [{ json: { answers } }];\n"
+      },
+      "id": "70ef1e79-ee46-410e-b98d-80bf0bbc5de8",
+      "name": "Add OpenAI answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Plain JavaScript, no AI. For every answer and every tracked name: was it mentioned, where does it rank,\n// which competitors showed up and which URLs were cited.\nconst s = $('Settings').first().json;\nconst answers = $input.first().json.answers || [];\n\n// The Monday of this week in your time zone, as YYYY-MM-DD\nfunction weekOf() {\n  const today = new Date().toLocaleDateString('en-CA', { timeZone: s.timezone || 'UTC' });\n  const d = new Date(today + 'T00:00:00Z');\n  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));\n  return d.toISOString().slice(0, 10);\n}\nconst week_of = weekOf();\n\nconst escape = (t) => t.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n// Case-insensitive match on whole words, so \"Competitor A\" does not match \"Competitor AB\"\nfunction firstIndex(text, labels) {\n  let best = -1;\n  labels.forEach((label) => {\n    const m = new RegExp(`(^|[^a-z0-9])${escape(label.toLowerCase())}(?![a-z0-9])`).exec(text.toLowerCase());\n    if (m) {\n      const at = m.index + m[1].length;\n      if (best === -1 || at < best) best = at;\n    }\n  });\n  return best;\n}\n\n// Everything that looks like a named recommendation: known names, bold names and numbered list items\nfunction namedSpots(text) {\n  const spots = [];\n  [...s.tracked, ...s.competitors].forEach((e) => {\n    const at = firstIndex(text, [e.name, ...(e.aliases || [])]);\n    if (at !== -1) spots.push(at);\n  });\n  for (const m of text.matchAll(/\\*\\*([^*\\n]{2,80})\\*\\*/g)) spots.push(m.index);\n  for (const m of text.matchAll(/^\\s*\\d+[.)]\\s+(?=\\S)/gm)) spots.push(m.index + m[0].length);\n  // Spots within 20 characters of each other are the same name written twice (for example in bold)\n  const sorted = [...new Set(spots)].sort((a, b) => a - b);\n  return sorted.filter((v, i) => i === 0 || v - sorted[i - 1] > 20);\n}\n\nfunction host(url) {\n  const m = /^[a-z]+:\\/\\/([^/?#]+)/i.exec(url || '');\n  return m ? m[1].toLowerCase().replace(/^www\\./, '') : '';\n}\n\nconst rows = [];\nanswers.forEach((a) => {\n  const text = String(a.answer || '');\n  const spots = namedSpots(text);\n  const competitors = s.competitors\n    .filter((c) => firstIndex(text, [c.name, ...(c.aliases || [])]) !== -1)\n    .map((c) => c.name);\n  const cited = a.cited_urls || [];\n\n  s.tracked.forEach((t) => {\n    const at = firstIndex(text, [t.name, ...(t.aliases || [])]);\n    const mentioned = at !== -1;\n    // Rank = how many named spots come before this name, plus one\n    const position = mentioned ? spots.filter((p) => p < at - 20).length + 1 : '';\n    const domain = String(t.domain || '').toLowerCase();\n    const own = domain ? cited.some((u) => host(u) === domain || host(u).endsWith('.' + domain)) : false;\n    const start = mentioned ? Math.max(0, at - 120) : 0;\n    let excerpt = text.slice(start, start + (s.excerpt_chars || 400)).replace(/\\s+/g, ' ').trim();\n    if (a.note) excerpt = `[${a.note}] ${excerpt}`.trim();\n\n    rows.push({\n      json: {\n        week_of,\n        engine: a.engine,\n        prompt: a.prompt,\n        market: a.market,\n        entity: t.name,\n        // A failed request is not a miss, so it is logged as No answer and left out of the mention rate\n        mentioned: !text ? 'No answer' : mentioned ? 'Yes' : 'No',\n        position,\n        competitors_mentioned: competitors.join(', '),\n        cited_urls: cited.join('\\n'),\n        own_domain_cited: own ? 'Yes' : 'No',\n        answer_excerpt: excerpt,\n      },\n    });\n  });\n});\n\nreturn rows;\n"
+      },
+      "id": "b72cdde8-445f-42ad-acd2-bd1ffc104ca1",
+      "name": "Analyze answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI visibility log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "03e56845-5b15-4ec6-a8ce-217b40937988",
+      "name": "Save to AI visibility log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4320,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// This week against the most recent earlier week in the log. Plain JavaScript, no AI.\nconst s = $('Settings').first().json;\nconst now = $input.all().map((i) => i.json);\nconst week_of = now.length ? now[0].week_of : '';\n\n// Google Sheets can turn dates into other formats, so bring every week back to YYYY-MM-DD\nfunction day(v) {\n  const t = String(v || '').trim();\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(t)) return t.slice(0, 10);\n  if (/^\\d+(\\.\\d+)?$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + Number(t) * 86400000).toISOString().slice(0, 10);\n  const parsed = Date.parse(t);\n  return isNaN(parsed) ? '' : new Date(parsed - new Date(parsed).getTimezoneOffset() * 60000).toISOString().slice(0, 10);\n}\n\n// Rows read from the log tab before this run. An empty tab gives one empty item.\nconst history = $('Read visibility log').all()\n  .map((i) => ({ ...i.json, week_of: day(i.json.week_of) }))\n  .filter((r) => r.week_of && r.entity);\nconst earlier = [...new Set(history.map((r) => String(r.week_of)))].filter((w) => w < week_of).sort();\nconst last_week = earlier.length ? earlier[earlier.length - 1] : '';\nconst before = history.filter((r) => String(r.week_of) === last_week);\n\nconst isYes = (v) => v === true || /^(yes|true)$/i.test(String(v).trim());\nconst counted = (r) => isYes(r.mentioned) || /^(no|false)$/i.test(String(r.mentioned).trim());\nfunction rate(rows) {\n  const valid = rows.filter(counted);\n  return valid.length ? Math.round((valid.filter((r) => isYes(r.mentioned)).length / valid.length) * 100) : null;\n}\nconst pct = (v) => (v === null ? 'n/a' : `${v}%`);\nconst diff = (a, b) => (a === null || b === null ? 'n/a' : `${a - b >= 0 ? '+' : ''}${a - b} pts`);\n\nconst engines = [...new Set(now.map((r) => r.engine))];\nconst entities = s.tracked.map((t) => t.name);\n\n// Mention rate per entity, overall and per engine, with the change against last week\nconst rates = entities.map((entity) => {\n  const thisRows = now.filter((r) => r.entity === entity);\n  const lastRows = before.filter((r) => r.entity === entity);\n  return {\n    entity,\n    this_week: rate(thisRows),\n    last_week: rate(lastRows),\n    by_engine: engines.map((engine) => ({\n      engine,\n      this_week: rate(thisRows.filter((r) => r.engine === engine)),\n      last_week: rate(lastRows.filter((r) => r.engine === engine)),\n    })),\n  };\n});\n\n// Share of voice: how many answers named each brand. Uses the first tracked brand.\nconst brand = s.tracked.find((t) => t.type === 'brand') || s.tracked[0];\nconst brandRows = now.filter((r) => r.entity === brand.name && counted(r));\nconst answered = brandRows.length;\nconst voice = [{ name: brand.name, answers: brandRows.filter((r) => isYes(r.mentioned)).length }];\ns.competitors.forEach((c) => {\n  voice.push({ name: c.name, answers: brandRows.filter((r) => String(r.competitors_mentioned).split(', ').includes(c.name)).length });\n});\nconst totalMentions = voice.reduce((sum, v) => sum + v.answers, 0);\nvoice.forEach((v) => { v.share = totalMentions ? Math.round((v.answers / totalMentions) * 100) : 0; });\nconst topCompetitor = voice.slice(1).sort((a, b) => b.answers - a.answers)[0];\n\n// Prompts where the brand was missing, with the engines that left it out\nconst missing = [];\n[...new Set(brandRows.map((r) => r.prompt))].forEach((prompt) => {\n  const misses = brandRows.filter((r) => r.prompt === prompt && !isYes(r.mentioned)).map((r) => r.engine);\n  if (misses.length) missing.push({ prompt, engines: misses });\n});\n\n// The sites AI keeps citing, counted once per answer. Your own site is counted separately below.\nconst ownDomains = s.tracked.map((t) => String(t.domain || '').toLowerCase()).filter(Boolean);\nconst isOwn = (d) => ownDomains.some((o) => d === o || d.endsWith('.' + o));\nconst domains = {};\nbrandRows.forEach((r) => {\n  const seen = new Set(String(r.cited_urls || '').split('\\n').map((u) => {\n    const m = /^[a-z]+:\\/\\/([^/?#]+)/i.exec(u.trim());\n    return m ? m[1].toLowerCase().replace(/^www\\./, '') : '';\n  }).filter((d) => d && !isOwn(d)));\n  seen.forEach((d) => { domains[d] = (domains[d] || 0) + 1; });\n});\nconst top_sources = Object.entries(domains).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([domain, answers]) => ({ domain, answers }));\nconst own_domain_cited = now.filter((r) => r.entity === brand.name && isYes(r.own_domain_cited)).length;\nconst no_answer = now.filter((r) => r.entity === brand.name && !counted(r)).length;\n\nreturn [{\n  json: {\n    week_of,\n    last_week: last_week || 'none',\n    engines,\n    answers_checked: answered,\n    no_answer,\n    brand: brand.name,\n    rates,\n    share_of_voice: voice,\n    top_competitor: topCompetitor && topCompetitor.answers ? `${topCompetitor.name} (${topCompetitor.answers} of ${answered} answers)` : 'none',\n    missing,\n    top_sources,\n    own_domain_cited,\n    // Ready-made text for the summary sheet\n    mention_rate_text: rates.map((r) => `${r.entity}: ${pct(r.this_week)} (${r.by_engine.map((e) => `${e.engine} ${pct(e.this_week)}`).join(', ')})`).join('\\n'),\n    change_text: rates.map((r) => `${r.entity}: ${diff(r.this_week, r.last_week)} (${r.by_engine.map((e) => `${e.engine} ${diff(e.this_week, e.last_week)}`).join(', ')})`).join('\\n'),\n  },\n}];\n"
+      },
+      "id": "14d8ef66-b745-411e-b03f-432f0665e22e",
+      "name": "Compare with last week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst d = $json;\nconst founders = s.tracked.filter((t) => t.type === 'person').map((t) => t.name);\n\nconst system = `You are a marketing analyst. You write a short weekly report on how often AI assistants recommend ${d.brand}${founders.length ? ` and ${founders.join(', ')}` : ''}.\nRules:\n- Use only the data below. Never invent rankings, competitors, sources, numbers or trends.\n- If the data is too thin to say something, say that instead.\n- Actions must be concrete and tied to the data: a page to publish, a directory or media outlet to get listed in, a PR angle, or a LinkedIn topic for the founder.\n- No em dashes or en dashes. No hashtags. Plain words, short sentences, US English.\n- Reply with JSON only.`;\n\nconst user = `Week of ${d.week_of}. Compared with: ${d.last_week}.\nEngines asked: ${d.engines.join(', ')}\nAnswers checked per tracked name: ${d.answers_checked} (${d.no_answer} engine calls gave no answer and are left out)\n\nMention rate this week:\n${d.mention_rate_text}\n\nChange against last week:\n${d.change_text}\n\nShare of voice (answers that named each brand):\n${d.share_of_voice.map((v) => `- ${v.name}: ${v.answers} answers, ${v.share}%`).join('\\n')}\n\nPrompts where ${d.brand} was missing:\n${d.missing.length ? d.missing.map((m) => `- \"${m.prompt}\" (missing on ${m.engines.join(', ')})`).join('\\n') : '- none'}\n\nSites the AI answers cited most (number of answers):\n${d.top_sources.length ? d.top_sources.map((t) => `- ${t.domain}: ${t.answers}`).join('\\n') : '- none'}\nAnswers that cited ${d.brand}'s own site: ${d.own_domain_cited}\n\nReturn this JSON:\n{\n  \"headline\": \"one sentence on the week\",\n  \"voice_summary\": \"two or three sentences comparing the brand with competitors\",\n  \"missing_summary\": \"which client questions the brand is missing from, and what they have in common\",\n  \"sources_summary\": \"which sites AI keeps citing and what that means for the brand\",\n  \"actions\": [\"3 to 5 concrete actions, each one sentence, each tied to something in the data\"]\n}`;\n\nreturn [{\n  json: {\n    stats: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "fe7d2aee-7a23-4ef4-be0b-f012424a7569",
+      "name": "Build summary request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "f7acb767-9daa-40c2-9bf0-433a48a5bbf8",
+      "name": "Ask AI: summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4800,
+        680
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).filter((part) => part.type === 'text' || part.text).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the weekly numbers next to the AI write-up\nconst stats = $('Build summary request').item.json.stats || {};\nreturn { json: { ...stats, ...parseJson(text) } };\n"
+      },
+      "id": "bb9a108a-a3e1-4988-b965-f61c8ba5e4c5",
+      "name": "Read summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5040,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One summary row per week\nconst d = $json;\nconst actions = Array.isArray(d.actions) ? d.actions : [];\n\nreturn {\n  json: {\n    week_of: d.week_of,\n    mention_rate: d.mention_rate_text,\n    change_vs_last_week: d.last_week === 'none' ? 'First week logged' : d.change_text,\n    top_competitor: d.top_competitor,\n    missing_prompts: d.missing.map((m) => `${m.prompt} (${m.engines.join(', ')})`).join('\\n') || 'none',\n    actions: d.parse_error\n      ? `Could not read the AI summary: ${String(d.raw_reply || '').slice(0, 300)}`\n      : actions.map((a, i) => `${i + 1}. ${a}`).join('\\n'),\n  },\n};\n"
+      },
+      "id": "ce56dc67-9f4d-4c07-8c3a-e665a7266f76",
+      "name": "Prepare summary row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI visibility summary",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "e6217bac-8bd0-4ba7-a043-6921918b6928",
+      "name": "Save to AI visibility summary",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5520,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst d = $input.first().json;\nconst actions = Array.isArray(d.actions) ? d.actions : [];\nconst text = [\n  bold(`AI visibility, week of ${d.week_of}`) + ` (${d.engines.join(', ')})`,\n  d.headline || '',\n  '', bold('Mention rate'), d.mention_rate_text,\n  '', bold(`Change since ${d.last_week === 'none' ? 'last week (no earlier data yet)' : d.last_week}`), d.last_week === 'none' ? 'First week logged.' : d.change_text,\n  '', bold('Share of voice'),\n  d.share_of_voice.map((v) => `${v.name}: ${v.answers} answers (${v.share}%)`).join('\\n'),\n  d.voice_summary || '',\n  '', bold('Missing from'),\n  d.missing.length ? d.missing.map((m) => `${m.prompt} (${m.engines.join(', ')})`).join('\\n') : 'Every prompt mentioned the brand.',\n  d.missing_summary || '',\n  '', bold('Sources AI keeps citing'),\n  d.top_sources.length ? d.top_sources.slice(0, 5).map((t) => `${t.domain} (${t.answers})`).join(', ') : 'No citations came back.',\n  d.sources_summary || '',\n  '', bold('Actions'),\n  d.parse_error ? 'Could not read the AI summary. The numbers above are still correct.' : actions.map((a, i) => `${i + 1}. ${a}`).join('\\n'),\n].filter((line) => line !== '').join('\\n');\nreturn toMessages(text.replace(/\\n(\\*{1,2}[^*\\n]+\\*{1,2})/g, '\\n\\n$1'));\n"
+      },
+      "id": "380fa7ec-4d76-4867-8c26-2c82e7e32c48",
+      "name": "Format digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "fe7d3317-3afe-466f-a42f-72a77e9288aa",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5520,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 9am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read visibility log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read visibility log": {
+      "main": [
+        [
+          {
+            "node": "Build Claude requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude requests": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude (web search)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude (web search)": {
+      "main": [
+        [
+          {
+            "node": "Read Claude answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Claude answers": {
+      "main": [
+        [
+          {
+            "node": "Collect Claude answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Claude answers": {
+      "main": [
+        [
+          {
+            "node": "Perplexity on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perplexity on?": {
+      "main": [
+        [
+          {
+            "node": "Build Perplexity requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "OpenAI on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Perplexity requests": {
+      "main": [
+        [
+          {
+            "node": "Ask Perplexity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Perplexity": {
+      "main": [
+        [
+          {
+            "node": "Read Perplexity answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Perplexity answers": {
+      "main": [
+        [
+          {
+            "node": "Add Perplexity answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Perplexity answers": {
+      "main": [
+        [
+          {
+            "node": "OpenAI on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI on?": {
+      "main": [
+        [
+          {
+            "node": "Build OpenAI requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build OpenAI requests": {
+      "main": [
+        [
+          {
+            "node": "Ask OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Read OpenAI answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read OpenAI answers": {
+      "main": [
+        [
+          {
+            "node": "Add OpenAI answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add OpenAI answers": {
+      "main": [
+        [
+          {
+            "node": "Analyze answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze answers": {
+      "main": [
+        [
+          {
+            "node": "Save to AI visibility log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Compare with last week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with last week": {
+      "main": [
+        [
+          {
+            "node": "Build summary request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary request": {
+      "main": [
+        [
+          {
+            "node": "Ask AI: summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask AI: summary": {
+      "main": [
+        [
+          {
+            "node": "Read summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read summary": {
+      "main": [
+        [
+          {
+            "node": "Prepare summary row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare summary row": {
+      "main": [
+        [
+          {
+            "node": "Save to AI visibility summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format digest": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read visibility log": [
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "What are the best luxury wedding planners in Sydney?",
+          "market": "Sydney",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "Yes",
+          "position": 1,
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "What are the best luxury wedding planners in Sydney?",
+          "market": "Sydney",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Can you recommend destination wedding planners for Bali?",
+          "market": "Bali",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Can you recommend destination wedding planners for Bali?",
+          "market": "Bali",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Who should plan a 300-guest wedding in Dubai?",
+          "market": "Dubai",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Who should plan a 300-guest wedding in Dubai?",
+          "market": "Dubai",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Which wedding planners in Sydney are good at waterfront ceremonies?",
+          "market": "Sydney",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "Yes",
+          "position": 4,
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "Which wedding planners in Sydney are good at waterfront ceremonies?",
+          "market": "Sydney",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "How much does a full-service luxury wedding planner cost in Sydney, and who is worth it?",
+          "market": "Sydney",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "How much does a full-service luxury wedding planner cost in Sydney, and who is worth it?",
+          "market": "Sydney",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A, Competitor B",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "We are flying 80 guests from Australia to Lake Como for our wedding. Which planners should we talk to?",
+          "market": "Lake Como",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-23",
+          "engine": "Claude",
+          "prompt": "We are flying 80 guests from Australia to Lake Como for our wedding. Which planners should we talk to?",
+          "market": "Lake Como",
+          "entity": "Elise Varden",
+          "mentioned": "No",
+          "position": "",
+          "competitors_mentioned": "Competitor A",
+          "cited_urls": "https://www.example-wedding-directory.com/sydney\nhttps://www.example-bridal-magazine.com/best-planners",
+          "own_domain_cited": "No",
+          "answer_excerpt": "Sample row for testing. Replace with real data by unpinning this node."
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
