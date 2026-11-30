@@ -1,0 +1,389 @@
+{
+  "name": "06 Community triage and reply assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 06 Community triage and reply assistant\nYour Telegram or Discord bot (or any tool) sends each new community message to this webhook. Claude sorts it, scores urgency and drafts a reply from your FAQ. Safety rules catch recovery phrase and scam patterns. Anything risky or urgent pings the mod team.\n\nA sample message is pinned to **Incoming message**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: paste your FAQ, links, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Community log`.",
+        "height": 380,
+        "width": 560,
+        "color": 5
+      },
+      "id": "10a9a21e-178f-fbd6-55b7-e6887c4f0a46",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "community-triage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6458432a-e4fd-e023-9d48-2b035044a22d",
+      "name": "Incoming message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "51251693-7f5a-6f16-5322-e83eb79952e3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    official_links: {\n      help_center: 'https://help.example.com',\n      status_page: 'https://status.example.com',\n      official_announcements: 'https://t.me/yourbrand_announcements',\n    },\n\n    // Paste your real FAQ. The AI only answers from this.\n    faq: [\n      { q: 'Will support ever DM me?', a: 'No. Our team never DMs first and never asks for your recovery phrase, private key or passwords.' },\n      { q: 'I lost my recovery phrase. Can you restore my wallet?', a: 'No one can. The wallet is self-custody, so only the recovery phrase can restore it. Check any backups you made.' },\n      { q: 'My transaction is pending.', a: 'Most transactions confirm within a few minutes. Check the status page. If it is pending for more than an hour, open a ticket in the help center.' },\n      { q: 'Which countries is the card available in?', a: 'See the availability list in the help center. We announce new regions in the announcements channel first.' },\n      { q: 'Is there an airdrop or token?', a: 'Anything official is posted in the announcements channel. Ignore DMs and links claiming otherwise.' },\n    ],\n\n    reply_style: 'Friendly, short and calm. Two to four sentences. Link to the help center when useful.',\n  },\n}];\n"
+      },
+      "id": "137ab2ed-912f-bc40-0336-4842d7c59f65",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst msg = $('Incoming message').first().json.body || {};\n\nconst system = `You triage community messages for a crypto wallet and card brand.\nAnswer only from this FAQ:\n${s.faq.map((f) => `Q: ${f.q}\\nA: ${f.a}`).join('\\n\\n')}\n\nLinks you may share: ${Object.entries(s.official_links).map(([k, v]) => `${k}: ${v}`).join(', ')}\nReply style: ${s.reply_style}\nSafety rules:\n- Never ask for or accept a recovery phrase, private key, password or 2FA code.\n- If the message mentions any of those, or a DM from \"support\" or \"admin\", treat it as a likely scam and warn the user.\n- If the FAQ does not cover it, say a team member will follow up. Do not guess.\n- No em dashes. No hashtags.\nReply with JSON only.`;\n\nconst user = `Platform: ${msg.platform}\nUser: ${msg.username}\nChannel: ${msg.channel}\nMessage: ${msg.message}\n\nReturn this JSON:\n{\n  \"category\": \"question, support issue, bug report, scam or phishing, feedback, partnership, spam or other\",\n  \"language\": \"\",\n  \"sentiment\": \"positive, neutral or negative\",\n  \"urgency\": \"low, medium or high\",\n  \"faq_match\": \"the FAQ question used, or null\",\n  \"needs_human\": true,\n  \"reason\": \"one sentence\",\n  \"suggested_reply\": \"\"\n}`;\n\nreturn [{\n  json: {\n    context: {\n      received_at: new Date().toISOString(),\n      platform: msg.platform || '',\n      username: msg.username || '',\n      channel: msg.channel || '',\n      message: msg.message || '',\n      message_link: msg.message_link || '',\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 1000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "4b311c22-4369-5db5-bb83-dab9d5590f99",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ac30d2bf-ab0e-2bf0-21e8-584dbe4e6ca9",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "dfe441ee-8a00-1215-1517-faa9c45bcd46",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Hard rules that run after the AI, so a risky message can never slip through\nconst r = { ...$json };\nr.needs_human = r.needs_human === true || String(r.needs_human).toLowerCase() === 'true';\nconst flags = [];\n\nconst scamPattern = /(seed|recovery|secret)\\s*(phrase|words)|\\b(12|24)\\s*words\\b|private key|validate (your )?wallet|sync (your )?wallet|claim (your )?airdrop|(admin|support).{0,20}dm|dm.{0,20}(admin|support)/i;\nif (scamPattern.test(r.message)) flags.push('Mentions a recovery phrase, private key or a common scam pattern');\n\nconst replyMentionsSecret = /(seed|recovery|secret)\\s*phrase|private key/i.test(r.suggested_reply || '');\nif (replyMentionsSecret && !/never/i.test(r.suggested_reply)) flags.push('Reply mentions a recovery phrase without a warning');\n\nif (r.parse_error) flags.push('AI reply could not be read');\n\nif (flags.length || r.urgency === 'high' || r.category === 'scam or phishing') r.needs_human = true;\nr.safety_flags = flags.join('; ');\nreturn { json: r };\n"
+      },
+      "id": "053632db-3233-00ca-a0a8-cd4e994932f3",
+      "name": "Safety rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ category: $json.category, urgency: $json.urgency, needs_human: $json.needs_human, suggested_reply: $json.suggested_reply }) }}",
+        "options": {}
+      },
+      "id": "5e3e8bca-432a-459f-5bf4-a92653418be8",
+      "name": "Reply to the bot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        210
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f5927963-3418-bb7f-bc63-e85fa43d632f",
+              "leftValue": "={{ $json.needs_human }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b7740816-53fd-ec79-204b-35b115a7bbc6",
+      "name": "Needs a human?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nconst text = [\n  bold(`Mod alert: ${r.category} (${r.urgency} urgency)`),\n  `${r.username} in ${r.channel} on ${r.platform}`,\n  `> ${r.message}`,\n  r.message_link,\n  '',\n  `Why: ${r.reason}`,\n  r.safety_flags ? `Safety flags: ${r.safety_flags}` : '',\n  '',\n  bold('Suggested reply'),\n  r.suggested_reply,\n].filter(Boolean).join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "c91e1464-9127-131a-865d-8064f11e2d68",
+      "name": "Format mod alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "c6c36f49-33a5-ad28-7808-02f9e6f31f5c",
+      "name": "Alert moderators",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nreturn {\n  json: {\n    received_at: r.received_at,\n    platform: r.platform,\n    username: r.username,\n    channel: r.channel,\n    message: r.message,\n    category: r.category || '',\n    urgency: r.urgency || '',\n    sentiment: r.sentiment || '',\n    needs_human: r.needs_human ? 'yes' : 'no',\n    suggested_reply: r.suggested_reply || r.raw_reply || '',\n    safety_flags: r.safety_flags,\n    message_link: r.message_link,\n  },\n};\n"
+      },
+      "id": "9b29cee5-4b5b-6675-4878-5f133bb9014e",
+      "name": "Prepare log row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        584.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Community log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9f002538-0fe3-c276-32dc-4076126c5641",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        584.0
+      ]
+    }
+  ],
+  "connections": {
+    "Incoming message": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Safety rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety rules": {
+      "main": [
+        [
+          {
+            "node": "Reply to the bot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Needs a human?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare log row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a human?": {
+      "main": [
+        [
+          {
+            "node": "Format mod alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format mod alert": {
+      "main": [
+        [
+          {
+            "node": "Alert moderators",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare log row": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Incoming message": [
+      {
+        "json": {
+          "headers": {
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "platform": "Telegram",
+            "username": "@newuser_88",
+            "channel": "Main group",
+            "message": "hi an admin DMed me saying my wallet is out of sync and I need to enter my 12 words on their site to fix it. is that legit??",
+            "message_link": "https://t.me/yourgroup/12345"
+          },
+          "webhookUrl": "",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
