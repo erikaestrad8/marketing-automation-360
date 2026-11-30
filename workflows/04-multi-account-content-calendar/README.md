@@ -2,12 +2,12 @@
 
 **Pillar:** Social media operations  
 **Funnel stage:** Awareness  
-**Runs on:** Every day 4pm
+**Runs:** Every day 4pm
 
-Drafts tomorrow's posts for every account in its own voice, writes them into the calendar and sends one approval digest.
+Every afternoon it drafts tomorrow's posts for each account in that account's own voice, writes them into the calendar and sends one approval digest.
 
-## The problem
-Running several brand accounts means switching voices all day. Drafting from a calendar is repetitive, and approvals get lost in DMs.
+## Why I built it
+I've run eight X accounts plus LinkedIn across six brands on my own. Switching voices all day is tiring, drafting from a calendar is repetitive and approvals get lost in DMs. This gives me first drafts for every account and one place to approve them.
 
 ## How it works
 ```mermaid
@@ -37,34 +37,33 @@ flowchart LR
   n10 --> n11
 ```
 
-1. Runs daily at 4pm and reads the Calendar tab of your Google Sheet.
-2. Picks rows with status Brief that are due tomorrow or overdue.
-3. Claude drafts each post using that account's voice, rules and platform length limit, plus an alternative take.
+1. At 4pm it reads the Calendar tab of the Google Sheet.
+2. It picks rows with status Brief that are due tomorrow or overdue.
+3. The AI step drafts each post using that account's voice, rules and platform length limit, plus an alternative take.
 4. Drafts are written back to the same row with status Needs review.
 5. The team gets one digest in Slack or Discord with every draft and its row number.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Calendar` (input and output): [calendar.csv](../../templates/calendar.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Calendar` tab ([calendar.csv](../../templates/calendar.csv)), used for both input and output
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `accounts`: one block per account with platform, voice and rules
 - `days_ahead`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Hours per week spent drafting
-- Posts shipped on schedule (%)
+- Share of posts shipped on schedule
 - Average time a draft waits for approval
 
-## From my work
-I managed eight X accounts plus LinkedIn on my own across six brands, with a combined audience of 300k+.
+## Where it comes from
+Eight X accounts plus LinkedIn, six brands, a combined audience of 300k+, run as a team of one.
 
 ## Built with
 n8n, Google Sheets, Claude API, Slack or Discord
@@ -72,4 +71,4 @@ n8n, Google Sheets, Claude API, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
