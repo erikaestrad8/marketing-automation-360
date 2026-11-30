@@ -2,12 +2,12 @@
 
 **Pillar:** Localization  
 **Funnel stage:** Consideration  
-**Runs on:** Form
+**Runs:** Form
 
-Translate with a glossary, then translate back to English to catch meaning drift before a native speaker reviews it.
+It translates with a glossary, then translates back to English to catch any drift in meaning before a native speaker reviews it.
 
-## The problem
-Marketing teams ship copy in languages nobody on the team reads. Mistakes in facts, promises or tone go live because nobody can check.
+## Why I built it
+I've managed Japanese market localization without speaking Japanese. When nobody on the team reads the language, mistakes in facts, promises or tone can go live unnoticed. Back-translation gives me a way to check meaning myself before the copy reaches a native reviewer.
 
 ## How it works
 ```mermaid
@@ -39,35 +39,31 @@ flowchart LR
   n10 --> n11
 ```
 
-1. A form takes the English copy, target languages and content type.
-2. Claude translates each language with your style notes, approved terms and do-not-translate list.
-3. A second, independent Claude request translates it back to English and lists every change in meaning by severity.
+1. A form takes the English copy, the target languages and the content type.
+2. The AI step translates each language using the style notes, approved terms and do-not-translate list.
+3. A second, separate request translates it back to English and lists every change in meaning by severity.
 4. Code checks the glossary and sets a status: Ready for native review, or Needs fixes before review.
 5. Results go to Slack or Discord and a Localization sheet for the native reviewer.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Localization` (output): [localization.csv](../../templates/localization.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Localization` tab ([localization.csv](../../templates/localization.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `language_style`: tone and format per language
 - `glossary.do_not_translate` and `glossary.preferred_terms`
-- `pass_score`: fidelity score needed to pass
+- `pass_score`: the fidelity score needed to pass
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Turnaround time per localized asset
 - Corrections requested by native reviewers
 - Errors found after publishing
-
-## From my work
-I've managed Japanese market localization workflows without speaking Japanese.
 
 ## Built with
 n8n Forms, Claude API, JavaScript glossary checks, Google Sheets, Slack or Discord
@@ -75,4 +71,4 @@ n8n Forms, Claude API, JavaScript glossary checks, Google Sheets, Slack or Disco
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
