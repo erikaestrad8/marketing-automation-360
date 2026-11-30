@@ -2,12 +2,12 @@
 
 **Pillar:** Strategy and planning  
 **Funnel stage:** Ops layer  
-**Runs on:** Form
+**Runs:** Form
 
-A short form in, a full-funnel campaign brief out, with KPIs, channel plan, timeline and budget split.
+A short form goes in and a full-funnel campaign brief comes out, with KPIs, a channel plan, a timeline and a budget split.
 
-## The problem
-Briefs get skipped when timelines are tight, so campaigns launch without clear KPIs or a plan for every stage of the funnel.
+## Why I built it
+When timelines get tight, the brief is the first thing to go. I've seen campaigns launch with no written KPIs and no plan past the first post. I wanted writing a solid brief to take five minutes, so there's no reason to skip it.
 
 ## How it works
 ```mermaid
@@ -31,33 +31,32 @@ flowchart LR
   n6 --> n7
 ```
 
-1. Someone fills in the n8n form: product, goal, audience, markets, budget, timeline and constraints.
-2. Claude writes a brief that covers awareness, consideration, conversion and retention, using only channels you allow.
-3. Anything missing is listed as an assumption, so nobody mistakes a guess for a fact.
+1. Someone fills in the form: product, goal, audience, markets, budget, timeline and constraints.
+2. The AI step writes a brief covering awareness, consideration, conversion and retention, using only the channels the team can actually run.
+3. Anything the form didn't cover is listed as an assumption, so nobody mistakes a guess for a fact.
 4. The brief is posted to Slack or Discord as readable Markdown and saved to Google Sheets.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Briefs` (output): [briefs.csv](../../templates/briefs.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Briefs` tab ([briefs.csv](../../templates/briefs.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
 - `channels_available`: the channels your team can actually run
 - `brand_voice` and `house_rules`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Time from request to approved brief
 - Share of campaigns launched with written KPIs
-- Number of revision rounds per brief
+- Revision rounds per brief
 
-## From my work
-I've run social and community campaigns end to end at every company I've worked at: product launches, seasonal pushes, growth and evergreen.
+## Where it comes from
+I've run social and community campaigns end to end at every company I've worked at: product launches, seasonal pushes, growth and evergreen. This is the brief structure I kept coming back to.
 
 ## Built with
 n8n Forms, Claude API, Google Sheets, Slack or Discord
@@ -65,4 +64,4 @@ n8n Forms, Claude API, Google Sheets, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
