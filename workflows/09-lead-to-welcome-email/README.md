@@ -2,12 +2,12 @@
 
 **Pillar:** Email, CRM and lifecycle  
 **Funnel stage:** Conversion and retention  
-**Runs on:** Form or website signup
+**Runs:** Form or website signup
 
-Every signup gets a segment, a lead score and a personal welcome email, with a review switch and hot lead alerts.
+Every signup gets a segment, a lead score and a personal welcome email, with a review switch and alerts for hot leads.
 
-## The problem
-Most welcome emails are one generic template, so founders, marketers and everyday users all get the same message and the same next step.
+## Why I built it
+Most welcome emails are one generic template, so founders, marketers and everyday users all get the same message and the same next step. I wanted each new signup to get a first email that fits who they are, with a human check before it goes out.
 
 ## How it works
 ```mermaid
@@ -39,30 +39,29 @@ flowchart LR
   n11 --> n12
 ```
 
-1. A signup form (or your site's webhook) captures name, email, role, interest and source.
-2. Claude picks a segment, scores the lead from 0 to 100 and writes a short plain-text welcome email with one next step.
+1. A signup form, or a webhook from the website, captures name, email, role, interest and source.
+2. The AI step picks a segment, scores the lead from 0 to 100 and writes a short plain-text welcome email with one next step.
 3. Code checks the email address and decides the route.
 4. With `send_mode: 'auto'` the email goes out through Gmail. With `'review'` it waits in the sheet.
 5. Leads at or above the hot lead score ping the team. Every lead is logged to Google Sheets.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
+- An Anthropic API key
 - A Gmail account connected to n8n (only used when `send_mode` is `auto`)
-- A Google Sheet with these tabs:
-  - `Leads` (output): [leads.csv](../../templates/leads.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- A Google Sheet with a `Leads` tab ([leads.csv](../../templates/leads.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
-- `segments`: who they are and the first step for each
+- `segments`: who each segment is and its first step
 - `send_mode`: review or auto
 - `hot_lead_score`, `sender_name` and `product`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Welcome email reply and click rate by segment
 - Signup to activation rate
 - Time to first contact for hot leads
@@ -73,4 +72,4 @@ n8n Forms, Claude API, Gmail, Google Sheets, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
