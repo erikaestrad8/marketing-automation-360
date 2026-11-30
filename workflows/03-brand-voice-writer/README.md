@@ -15,12 +15,12 @@ flowchart LR
   n0(["Content brief form"])
   n1["Settings"]
   n2["Build request"]
-  n3{{"Ask Claude"}}
+  n3{{"Ask AI"}}
   n4["Read AI reply"]
   n5["Brand rules check"]
   n6{"Passed brand check?"}
   n7["Build fix request"]
-  n8{{"Ask Claude to fix"}}
+  n8{{"Ask AI to fix"}}
   n9["Read fixed drafts"]
   n10["Recheck brand rules"]
   n11["Prepare drafts"]
