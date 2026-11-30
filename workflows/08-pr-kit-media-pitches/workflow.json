@@ -1,0 +1,508 @@
+{
+  "name": "08 PR kit and media pitches",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 08 PR kit and media pitches\nFill in the announcement form and get a press release in standard format plus a personalized pitch email for every outlet in your media list. Nothing is sent. Pitches land in a sheet for you to review and send.\n\nSample outlets are pinned to **Read media list**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: add your boilerplate, media contact, webhook URL and sheet URL.\n2. On both **Ask Claude** nodes, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Media list` template and add a `Pitches` tab.",
+        "height": 380,
+        "width": 560,
+        "color": 5
+      },
+      "id": "a6253251-9159-be5b-9ff1-ba9ba8daf007",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Press announcement",
+        "formDescription": "Facts only. Anything you leave out will be marked [NEEDS INPUT] in the release, never made up.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Headline idea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What happened",
+              "fieldType": "textarea",
+              "placeholder": "Who, what, when, where, numbers",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Why it matters",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Spokesperson quote",
+              "fieldType": "textarea",
+              "placeholder": "Paste the approved quote exactly"
+            },
+            {
+              "fieldLabel": "Spokesperson name and title"
+            },
+            {
+              "fieldLabel": "Release date and city",
+              "placeholder": "e.g. Manila, 1 December 2026"
+            },
+            {
+              "fieldLabel": "Links",
+              "placeholder": "Website, blog, media kit"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da1ee249-ecc3-2c09-7edc-fb52917e08a8",
+      "name": "Announcement form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "a2c63752-2225-d4cc-c746-9f1928d75d4a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    company_name: 'Your company',\n    boilerplate: 'About Your company: one short paragraph on what the company does, where and for whom.',\n    media_contact: 'Your name, press@yourcompany.com',\n  },\n}];\n"
+      },
+      "id": "c724df77-8fc0-767b-aaed-bf9bab389dfc",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Media list",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b44571aa-9fad-d352-3432-8e285487df2e",
+      "name": "Read media list",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Announcement form').first().json;\nconst outlets = $input.all().map((i) => i.json);\n\nconst system = `You are a PR writer for ${s.company_name}. Write a press release in standard newswire format.\nRules:\n- Use only the facts provided. Never invent numbers, partners, customers or quotes.\n- Use the spokesperson quote exactly as written. If there is no quote, put [NEEDS INPUT: quote].\n- Mark any other missing fact as [NEEDS INPUT: what is missing].\n- Headline in sentence case, under 15 words. Inverted pyramid. No hype words.\n- No em dashes. No hashtags.\nReply with JSON only.`;\n\nconst user = `Headline idea: ${f['Headline idea']}\nWhat happened: ${f['What happened']}\nWhy it matters: ${f['Why it matters'] || ''}\nQuote: ${f['Spokesperson quote'] || ''}\nSpokesperson: ${f['Spokesperson name and title'] || ''}\nDateline: ${f['Release date and city'] || ''}\nLinks: ${f['Links'] || ''}\nBoilerplate: ${s.boilerplate}\nMedia contact: ${s.media_contact}\n\nReturn this JSON:\n{\n  \"headline\": \"\",\n  \"subheadline\": \"\",\n  \"dateline\": \"\",\n  \"body\": [\"paragraphs in order, quote paragraph included\"],\n  \"boilerplate\": \"\",\n  \"media_contact\": \"\",\n  \"one_paragraph_summary\": \"for pitch emails\",\n  \"missing_inputs\": [\"\"]\n}`;\n\nreturn [{\n  json: {\n    context: { submitted_at: new Date().toISOString(), outlets },\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "e5a5d6ce-07a4-daf8-4ffc-2536dec5c111",
+      "name": "Build press release request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "563faa27-ee59-8eba-b743-e7423b570353",
+      "name": "Ask Claude: press release",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build press release request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "748e3876-bdce-4952-023a-c1634f379910",
+      "name": "Read press release",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nif (r.parse_error) return toMessages(`Press release: could not read the AI reply.\\n\\n${r.raw_reply}`);\nconst text = [\n  bold('Press release draft'),\n  '',\n  bold(r.headline),\n  r.subheadline,\n  '',\n  `${r.dateline}. ${(r.body || []).join('\\n\\n')}`,\n  '',\n  r.boilerplate,\n  '',\n  `Media contact: ${r.media_contact}`,\n  r.missing_inputs?.length ? `\\n${bold('Still needed')}\\n${list(r.missing_inputs, (x) => '- ' + x)}` : '',\n  `\\nPitches for ${r.outlets.length} outlets are in the Pitches sheet.`,\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "41a18d69-9367-c352-58e5-4997fdff529b",
+      "name": "Format press release",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        244.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "3d83b0f8-c34c-c206-3feb-040d9da8c245",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        244.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nreturn r.outlets.map((outlet) => ({\n  json: {\n    outlet,\n    headline: r.headline,\n    summary: r.one_paragraph_summary,\n    submitted_at: r.submitted_at,\n  },\n}));\n"
+      },
+      "id": "80c79ec8-064c-0099-d9ad-67023871db21",
+      "name": "One item per outlet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst r = $json;\nconst o = r.outlet;\n\nconst system = `You write short, personal media pitch emails for ${s.company_name}.\nRules:\n- Under 150 words. Lead with why this story fits this outlet's beat and readers.\n- Mention their recent story only if one is given. Never invent past coverage.\n- No flattery, no hype, no em dashes, no hashtags.\n- Offer the full release, a spokesperson interview and assets.\nReply with JSON only.`;\n\nconst user = `Outlet: ${o.outlet} (tier ${o.tier})\nContact: ${o.contact_name}\nBeat: ${o.beat}\nAudience: ${o.audience}\nRecent story: ${o.recent_story || 'none given'}\n\nAnnouncement: ${r.headline}\nSummary: ${r.summary}\nSender: ${s.media_contact}\n\nReturn this JSON:\n{ \"subject_line\": \"\", \"pitch_email\": \"\", \"angle_used\": \"\", \"follow_up_in_days\": 3 }`;\n\nreturn {\n  json: {\n    context: { submitted_at: r.submitted_at, headline: r.headline, outlet: o.outlet, contact_name: o.contact_name, email: o.email, tier: o.tier },\n    llm_request: { model: s.anthropic_model, max_tokens: 1000, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "0f1eb3c0-7a39-9ebf-acd9-e9897c4b3ad2",
+      "name": "Build pitch request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "b65468df-247c-643a-a716-70c89d3ce543",
+      "name": "Ask Claude: pitch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        482.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build pitch request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "c7228829-4a89-c727-a5d9-02a274d36784",
+      "name": "Read pitch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nreturn {\n  json: {\n    submitted_at: r.submitted_at,\n    announcement: r.headline,\n    outlet: r.outlet,\n    tier: r.tier,\n    contact_name: r.contact_name,\n    email: r.email,\n    subject_line: r.subject_line || '',\n    pitch_email: r.pitch_email || r.raw_reply || '',\n    angle_used: r.angle_used || '',\n    follow_up_in_days: r.follow_up_in_days || '',\n    status: 'Draft, not sent',\n  },\n};\n"
+      },
+      "id": "0504a1a7-cdf4-6e56-3a4b-3d583a077344",
+      "name": "Prepare pitch row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Pitches",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "2e87a922-e5d1-7b31-3921-a54396debe16",
+      "name": "Save pitches",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Announcement form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read media list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read media list": {
+      "main": [
+        [
+          {
+            "node": "Build press release request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build press release request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude: press release",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude: press release": {
+      "main": [
+        [
+          {
+            "node": "Read press release",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read press release": {
+      "main": [
+        [
+          {
+            "node": "Format press release",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One item per outlet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format press release": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per outlet": {
+      "main": [
+        [
+          {
+            "node": "Build pitch request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build pitch request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude: pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude: pitch": {
+      "main": [
+        [
+          {
+            "node": "Read pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pitch": {
+      "main": [
+        [
+          {
+            "node": "Prepare pitch row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare pitch row": {
+      "main": [
+        [
+          {
+            "node": "Save pitches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read media list": [
+      {
+        "json": {
+          "outlet": "Crypto news site A",
+          "contact_name": "Sam Lee",
+          "email": "sam@example.com",
+          "beat": "Payments and cards",
+          "audience": "Retail crypto users",
+          "recent_story": "Wrote about stablecoin cards in Southeast Asia",
+          "tier": "1"
+        }
+      },
+      {
+        "json": {
+          "outlet": "Fintech newsletter B",
+          "contact_name": "Priya Nair",
+          "email": "priya@example.com",
+          "beat": "Fintech in Asia",
+          "audience": "Fintech founders and investors",
+          "recent_story": "Covered remittance apps in the Philippines",
+          "tier": "2"
+        }
+      },
+      {
+        "json": {
+          "outlet": "Press wire C",
+          "contact_name": "Newsdesk",
+          "email": "news@example.com",
+          "beat": "Crypto press releases",
+          "audience": "Broad crypto readers",
+          "recent_story": "",
+          "tier": "Wire"
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
