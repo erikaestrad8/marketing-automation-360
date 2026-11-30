@@ -2,12 +2,12 @@
 
 **Pillar:** Influencer and KOL marketing  
 **Funnel stage:** Awareness and acquisition  
-**Runs on:** Every Monday 10am
+**Runs:** Every Monday 10am
 
-Weekly KOL leaderboard with CPM, cost per engagement and cost per signup, sorted into keep, renegotiate or drop.
+A weekly KOL leaderboard with CPM, cost per engagement and cost per signup, sorting every creator into keep, renegotiate or drop.
 
-## The problem
-KOL budgets get renewed on gut feel and follower counts. Without cost per result, the same expensive posts get booked again.
+## Why I built it
+KOL budgets often get renewed on gut feel and follower counts. Without cost per result, the same expensive posts get booked again. After managing 200+ KOLs, I wanted the numbers in front of the team every Monday before anyone rebooks.
 
 ## How it works
 ```mermaid
@@ -35,35 +35,35 @@ flowchart LR
   n8 --> n9
 ```
 
-1. Runs every Monday and reads the KOL tracker sheet (sample rows pinned for testing).
-2. Code calculates CPM, cost per engagement, engagement rate, click rate and cost per signup for each post.
-3. Each KOL gets a 0 to 100 score against your targets and a tier. Rows missing data are marked Needs data.
-4. Claude writes the summary: top performers, underperformers with an action, and where to shift budget.
+1. Every Monday it reads the KOL tracker sheet. Sample rows are pinned for testing.
+2. Code works out CPM, cost per engagement, engagement rate, click rate and cost per signup for each post.
+3. Each KOL gets a score from 0 to 100 against my targets, plus a tier. Rows missing data are marked Needs data.
+4. The AI step writes the summary: top performers, underperformers with a next action, and where to move budget.
 5. The leaderboard goes to Slack or Discord and the scores are saved to a KOL scorecard tab.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
+- An Anthropic API key
 - A Google Sheet with these tabs:
   - `KOL tracker` (input): [kol-tracker.csv](../../templates/kol-tracker.csv)
   - `KOL scorecard` (output): [kol-scorecard.csv](../../templates/kol-scorecard.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
-- `targets`: your CPM, cost per engagement, cost per signup, engagement rate and click rate goals
+- `targets`: CPM, cost per engagement, cost per signup, engagement rate and click rate goals
 - `currency`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Cost per signup across the KOL program
-- Budget moved from Drop tier to Keep and scale tier
+- Budget moved from the Drop tier to the Keep and scale tier
 - Hours spent on KOL reporting each week
 
-## From my work
-I've handled 200+ global and local KOLs in fintech and tradfi and tracked KOL performance.
+## Where it comes from
+I've handled 200+ global and local KOLs in fintech and tradfi and tracked their performance.
 
 ## Built with
 n8n, Google Sheets, JavaScript scoring, Claude API, Slack or Discord
@@ -71,4 +71,4 @@ n8n, Google Sheets, JavaScript scoring, Claude API, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
