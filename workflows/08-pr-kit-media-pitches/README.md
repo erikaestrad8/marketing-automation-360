@@ -16,13 +16,13 @@ flowchart LR
   n1["Settings"]
   n2["Read media list"]
   n3["Build press release request"]
-  n4{{"Ask Claude: press release"}}
+  n4{{"Ask AI: press release"}}
   n5["Read press release"]
   n6["Format press release"]
   n7["Send to Slack or Discord"]
   n8["One item per outlet"]
   n9["Build pitch request"]
-  n10{{"Ask Claude: pitch"}}
+  n10{{"Ask AI: pitch"}}
   n11["Read pitch"]
   n12["Prepare pitch row"]
   n13["Save pitches"]

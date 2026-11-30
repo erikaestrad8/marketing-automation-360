@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 08 PR kit and media pitches\nFill in the announcement form and get a press release in standard format plus a personalized pitch email for every outlet in your media list. Nothing is sent. Pitches land in a sheet for you to review and send.\n\nSample outlets are pinned to **Read media list**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: add your boilerplate, media contact, webhook URL and sheet URL.\n2. On both **Ask Claude** nodes, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Media list` template and add a `Pitches` tab.",
+        "content": "## 08 PR kit and media pitches\nFill in the announcement form and get a press release in standard format plus a personalized pitch email for every outlet in your media list. Nothing is sent. Pitches land in a sheet for you to review and send.\n\nSample outlets are pinned to **Read media list**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: add your boilerplate, media contact, webhook URL and sheet URL.\n2. On both **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Media list` template and add a `Pitches` tab.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -69,7 +69,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    company_name: 'Your company',\n    boilerplate: 'About Your company: one short paragraph on what the company does, where and for whom.',\n    media_contact: 'Your name, press@yourcompany.com',\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    company_name: 'Your company',\n    boilerplate: 'About Your company: one short paragraph on what the company does, where and for whom.',\n    media_contact: 'Your name, press@yourcompany.com',\n  },\n}];\n"
       },
       "id": "c724df77-8fc0-767b-aaed-bf9bab389dfc",
       "name": "Settings",
@@ -140,7 +140,7 @@
         }
       },
       "id": "563faa27-ee59-8eba-b743-e7423b570353",
-      "name": "Ask Claude: press release",
+      "name": "Ask AI: press release",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -154,7 +154,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build press release request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build press release request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "748e3876-bdce-4952-023a-c1634f379910",
       "name": "Read press release",
@@ -252,7 +252,7 @@
         }
       },
       "id": "b65468df-247c-643a-a716-70c89d3ce543",
-      "name": "Ask Claude: pitch",
+      "name": "Ask AI: pitch",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -266,7 +266,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build pitch request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build pitch request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "c7228829-4a89-c727-a5d9-02a274d36784",
       "name": "Read pitch",
@@ -360,14 +360,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude: press release",
+            "node": "Ask AI: press release",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude: press release": {
+    "Ask AI: press release": {
       "main": [
         [
           {
@@ -420,14 +420,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude: pitch",
+            "node": "Ask AI: pitch",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude: pitch": {
+    "Ask AI: pitch": {
       "main": [
         [
           {
