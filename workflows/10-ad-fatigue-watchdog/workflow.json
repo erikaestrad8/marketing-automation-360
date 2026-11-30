@@ -1,0 +1,823 @@
+{
+  "name": "10 Ad fatigue watchdog and copy refresh",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 10 Ad fatigue watchdog and copy refresh\nEvery morning it reads daily ad results, compares each ad's last 3 days with the 7 days before, and flags ads with falling click rate, low click rate or high cost per conversion. For each flagged ad, Claude explains what is likely wrong and writes three new copy variants to test.\n\nTen days of sample data for three ads are pinned to **Read ad performance**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your thresholds, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Ad performance` template and add an `Ad refresh` tab.",
+        "height": 400,
+        "width": 560,
+        "color": 5
+      },
+      "id": "17a47da8-533f-1282-32cf-410bef9bc75b",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "601f3d56-8f77-358a-f60d-d64989bc9d9b",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "d3642c4f-ef9c-022e-52be-678ffc03eb07",
+      "name": "Every day 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    thresholds: {\n      fatigue_drop: 0.25,     // flag if click rate fell 25% or more vs the 7 days before\n      min_ctr: 0.008,         // flag if click rate is under 0.8%\n      max_cpa: 25,            // flag if cost per conversion is over this (USD)\n      min_impressions: 5000,  // ignore ads with too little data\n    },\n    brand_voice: 'Clear and confident. Everyday benefits over features. No hype.',\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "c19014b9-4382-019f-8724-e48de07b133c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ad performance",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "75f761bd-6a4b-75a7-a7e2-1ad75e7b127f",
+      "name": "Read ad performance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst th = s.thresholds;\nconst byAd = {};\n\nfor (const { json: row } of $input.all()) {\n  if (!row.ad_id) continue;\n  (byAd[row.ad_id] = byAd[row.ad_id] || []).push(row);\n}\n\nconst sum = (rows, key) => rows.reduce((total, r) => total + (Number(r[key]) || 0), 0);\nconst flagged = [];\n\nfor (const [adId, rows] of Object.entries(byAd)) {\n  rows.sort((a, b) => (a.date < b.date ? -1 : 1));\n  const recent = rows.slice(-3);\n  const baseline = rows.slice(-10, -3);\n  if (!baseline.length) continue;\n\n  const recentImp = sum(recent, 'impressions');\n  if (recentImp < th.min_impressions) continue;\n\n  const ctrRecent = sum(recent, 'clicks') / recentImp;\n  const ctrBase = sum(baseline, 'clicks') / (sum(baseline, 'impressions') || 1);\n  const spend7 = sum(rows.slice(-7), 'spend_usd');\n  const conv7 = sum(rows.slice(-7), 'conversions');\n  const cpa = conv7 ? spend7 / conv7 : null;\n  const drop = ctrBase ? (ctrBase - ctrRecent) / ctrBase : 0;\n\n  const reasons = [];\n  if (drop >= th.fatigue_drop) reasons.push(`Click rate down ${Math.round(drop * 100)}% vs the week before`);\n  if (ctrRecent < th.min_ctr) reasons.push(`Click rate ${(ctrRecent * 100).toFixed(2)}% is under the ${(th.min_ctr * 100).toFixed(2)}% floor`);\n  if (cpa === null || cpa > th.max_cpa) reasons.push(cpa === null ? 'No conversions in 7 days' : `Cost per conversion $${cpa.toFixed(2)} is over $${th.max_cpa}`);\n  if (!reasons.length) continue;\n\n  const last = rows[rows.length - 1];\n  flagged.push({\n    json: {\n      date: last.date,\n      ad_id: adId,\n      ad_name: last.ad_name,\n      platform: last.platform,\n      campaign: last.campaign,\n      headline: last.headline,\n      primary_text: last.primary_text,\n      ctr_recent: (ctrRecent * 100).toFixed(2) + '%',\n      ctr_baseline: (ctrBase * 100).toFixed(2) + '%',\n      cpa_7d: cpa === null ? 'n/a' : cpa.toFixed(2),\n      spend_7d: spend7.toFixed(2),\n      reasons,\n    },\n  });\n}\n\nreturn flagged; // no tired ads means the workflow stops here\n"
+      },
+      "id": "8808d016-6ccf-5f78-5319-f7733d4d28b4",
+      "name": "Find tired ads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst ad = $json;\n\nconst system = `You are a performance marketer. Diagnose why an ad is slipping and write three new variants to test.\nBrand voice: ${s.brand_voice}\nRules:\n- Each variant tests a different angle (for example benefit, proof, urgency, objection handling).\n- Keep the same offer and facts. Do not invent discounts, numbers or features.\n- Headline under 40 characters. Primary text under 125 characters.\n- ${s.house_rules.join('\\n- ')}\nReply with JSON only.`;\n\nconst user = `Platform: ${ad.platform}\nCampaign: ${ad.campaign}\nCurrent headline: ${ad.headline}\nCurrent primary text: ${ad.primary_text}\nClick rate last 3 days: ${ad.ctr_recent} (week before: ${ad.ctr_baseline})\nCost per conversion, 7 days: ${ad.cpa_7d}\nFlags: ${ad.reasons.join('; ')}\n\nReturn this JSON:\n{\n  \"diagnosis\": \"two sentences\",\n  \"variants\": [{ \"angle\": \"\", \"headline\": \"\", \"primary_text\": \"\" }],\n  \"test_plan\": \"how to split budget and when to call a winner\"\n}`;\n\nreturn {\n  json: {\n    context: ad,\n    llm_request: { model: s.anthropic_model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "0e176b15-1927-2655-0f7d-877f5ff7e3ea",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "2a76fddd-6272-fa7e-bd0b-9c32d983870e",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "b82baec7-cd6e-706e-5950-528f979ffd5e",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst ads = $input.all().map((i) => i.json);\nconst text = [\n  bold(`${ads.length} ad${ads.length === 1 ? '' : 's'} need a refresh`),\n  '',\n  ...ads.map((a) => [\n    bold(`${a.ad_name} (${a.platform})`),\n    `Click rate ${a.ctr_recent}, was ${a.ctr_baseline}. Cost per conversion: ${a.cpa_7d}`,\n    `Flags: ${a.reasons.join('; ')}`,\n    `Diagnosis: ${a.diagnosis || a.raw_reply}`,\n    list(a.variants, (v, i) => `${i + 1}. [${v.angle}] ${v.headline} / ${v.primary_text}`),\n    `Test plan: ${a.test_plan || ''}`,\n    '',\n  ].join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "c0f61d17-64a5-9798-1bea-1b900e8c15b1",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "bc1969d9-02e3-e67d-a632-20655e9fe464",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const a = $json;\nconst v = a.variants || [];\nconst fmt = (x) => (x ? `[${x.angle}] ${x.headline} / ${x.primary_text}` : '');\nreturn {\n  json: {\n    date: a.date,\n    ad_id: a.ad_id,\n    ad_name: a.ad_name,\n    platform: a.platform,\n    flags: a.reasons.join('; '),\n    ctr_recent: a.ctr_recent,\n    ctr_baseline: a.ctr_baseline,\n    cpa_7d: a.cpa_7d,\n    diagnosis: a.diagnosis || a.raw_reply || '',\n    variant_1: fmt(v[0]),\n    variant_2: fmt(v[1]),\n    variant_3: fmt(v[2]),\n    test_plan: a.test_plan || '',\n    status: 'To review',\n  },\n};\n"
+      },
+      "id": "61b365b1-9bee-62b4-2922-a00e83e9272b",
+      "name": "Prepare refresh row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ad refresh",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "ec3f40d3-46de-8369-e822-dd042d3a01db",
+      "name": "Save to Ad refresh",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day 8am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read ad performance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ad performance": {
+      "main": [
+        [
+          {
+            "node": "Find tired ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find tired ads": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare refresh row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare refresh row": {
+      "main": [
+        [
+          {
+            "node": "Save to Ad refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read ad performance": [
+      {
+        "json": {
+          "date": "2026-11-14",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 192,
+          "spend_usd": 78.0,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-15",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 192,
+          "spend_usd": 78.0,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-16",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 180,
+          "spend_usd": 78.0,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-17",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 192,
+          "spend_usd": 78.0,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-18",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 180,
+          "spend_usd": 78.0,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-19",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 180,
+          "spend_usd": 78.0,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-20",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 168,
+          "spend_usd": 78.0,
+          "conversions": 10
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-21",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 120,
+          "spend_usd": 78.0,
+          "conversions": 7
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-22",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 108,
+          "spend_usd": 78.0,
+          "conversions": 6
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-23",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-101",
+          "ad_name": "Card launch PH | Spend in 40 currencies",
+          "headline": "Spend in 40 currencies",
+          "primary_text": "Travel season is here. Your card works abroad with no foreign transaction fee.",
+          "impressions": 12000,
+          "clicks": 96,
+          "spend_usd": 78.0,
+          "conversions": 6
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-14",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-15",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-16",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 195,
+          "spend_usd": 97.5,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-17",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-18",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-19",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 195,
+          "spend_usd": 97.5,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-20",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-21",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-22",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 195,
+          "spend_usd": 97.5,
+          "conversions": 12
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-23",
+          "platform": "Meta",
+          "campaign": "Card launch PH",
+          "ad_id": "ad-102",
+          "ad_name": "Card launch PH | Pay with crypto, anywhere",
+          "headline": "Pay with crypto, anywhere",
+          "primary_text": "Tap to pay at 90M+ merchants. Top up from your wallet in seconds.",
+          "impressions": 15000,
+          "clicks": 180,
+          "spend_usd": 97.5,
+          "conversions": 11
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-14",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 120,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-15",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 120,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-16",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-17",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 120,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-18",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-19",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 120,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-20",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-21",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-22",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 120,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      },
+      {
+        "json": {
+          "date": "2026-11-23",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "ad_id": "ad-201",
+          "ad_name": "Wallet update | Your keys, your coins",
+          "headline": "Your keys, your coins",
+          "primary_text": "Self-custody made simple. Back up once, stay in control.",
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_usd": 80.0,
+          "conversions": 2
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
