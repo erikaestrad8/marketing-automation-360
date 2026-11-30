@@ -2,12 +2,12 @@
 
 **Pillar:** Research and insights  
 **Funnel stage:** Ops layer  
-**Runs on:** Every Monday 9am
+**Runs:** Every Monday 9am
 
-A weekly brief on what moved in your market, with content angles the team can post the same day.
+Every Monday morning I get a brief on what moved in the market that week, with content angles the team can post the same day.
 
-## The problem
-Social teams lose hours every week scrolling news sites and X to figure out what to talk about. Most of it never turns into content.
+## Why I built it
+On every social team I've been on, someone loses hours each week scrolling news sites and X to work out what to talk about. Most of that reading never turns into a post. I wanted the research done before the week starts, so the team spends its time writing.
 
 ## How it works
 ```mermaid
@@ -39,33 +39,32 @@ flowchart LR
   n11 --> n12
 ```
 
-1. Runs every Monday at 9am (or on demand).
-2. Reads your industry RSS feeds plus a Google News search for each keyword and competitor.
-3. Keeps only the last 7 days, removes duplicates and caps the list at 40 stories.
-4. Claude writes the brief: summary, themes with evidence links, competitor moves, risks and 4 to 6 content angles with hooks.
-5. Posts the brief to Slack or Discord and logs it to a Google Sheet so you can look back at past weeks.
+1. It runs every Monday at 9am, or whenever I trigger it by hand.
+2. It reads my industry RSS feeds plus a Google News search for each keyword and competitor I track.
+3. It keeps the last 7 days only, removes duplicates and caps the list at 40 stories.
+4. The AI step turns those stories into a brief: a summary, themes with source links, competitor moves, risks and 4 to 6 content angles with hooks.
+5. The brief lands in Slack or Discord and gets logged to a Google Sheet, so I can look back at past weeks.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
-- A Google Sheet with these tabs:
-  - `Radar` (output): [radar.csv](../../templates/radar.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- An Anthropic API key
+- A Google Sheet with a `Radar` tab ([radar.csv](../../templates/radar.csv))
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+I put every setting in one **Settings** node at the start, so nothing is buried in the flow:
 
 - `feeds`: RSS links for your industry
-- `keywords` and `competitors`: each becomes a Google News search
-- `brand_context`: one line about who the brief is for
+- `keywords` and `competitors`: each one becomes a Google News search
+- `brand_context`: one line on who the brief is for
 - `lookback_days` and `max_articles`
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
-- Time spent on weekly news research before and after
-- Share of weekly posts that came from a radar angle
-- Reaction time on big industry news (hours from story to post)
+## How I measure it
+- Time spent on weekly news research, before and after
+- Share of weekly posts that started from a radar angle
+- Hours from a big industry story to our first post about it
 
 ## Built with
 n8n, RSS, Google News, Claude API, Google Sheets, Slack or Discord
@@ -73,4 +72,4 @@ n8n, RSS, Google News, Claude API, Google Sheets, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
