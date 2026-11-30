@@ -1,0 +1,380 @@
+{
+  "name": "01 Narrative radar",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 Narrative radar\nEvery Monday it reads industry news and competitor mentions from the last 7 days, then sends the team a short brief: what moved, why it matters and what to post about.\n\n**Set up**\n1. Open **Settings**: add your feeds, keywords, competitors, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Radar`.\n4. Click **Test workflow**.",
+        "height": 320,
+        "width": 560,
+        "color": 5
+      },
+      "id": "4ec7dc60-505a-4c40-84fc-d314ede6b258",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4f0086b4-5958-9c2b-3634-f5cabe217574",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "9021d08c-2dcc-9900-92d9-75c45c81067c",
+      "name": "Every Monday 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_context: 'a self-custody crypto wallet and card brand for everyday users in Asia and Europe',\n    lookback_days: 7,\n    max_articles: 40,\n\n    // Industry feeds. Any RSS link works.\n    feeds: [\n      { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },\n      { name: 'Decrypt', url: 'https://decrypt.co/feed' },\n    ],\n\n    // Each keyword and competitor becomes a Google News search feed\n    keywords: ['self-custody wallet', 'crypto debit card', 'stablecoin payments'],\n    competitors: [],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "301d74ae-9171-e576-cfb6-239dd812ec9f",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst googleNews = (term) =>\n  'https://news.google.com/rss/search?q=' + encodeURIComponent('\"' + term + '\"') + '&hl=en-US&gl=US&ceid=US:en';\n\nconst feeds = [\n  ...s.feeds,\n  ...s.keywords.map((k) => ({ name: 'Google News: ' + k, url: googleNews(k) })),\n  ...s.competitors.map((c) => ({ name: 'Competitor: ' + c, url: googleNews(c) })),\n];\n\nreturn feeds.map((feed) => ({ json: feed }));\n"
+      },
+      "id": "4009474c-be73-8c6a-63be-1a12186e4cdc",
+      "name": "Build feed list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "id": "9b7ffaba-f1f4-aac0-4a8a-318a79606f6f",
+      "name": "Read feeds",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst cutoff = Date.now() - s.lookback_days * 24 * 60 * 60 * 1000;\nconst seen = new Set();\nconst articles = [];\n\nfor (const item of $input.all()) {\n  const a = item.json;\n  if (!a.title || !a.link) continue; // skips feeds that failed to load\n\n  const published = new Date(a.isoDate || a.pubDate || Date.now()).getTime();\n  if (published < cutoff) continue;\n\n  // Same story from two feeds counts once\n  const key = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80);\n  if (seen.has(key)) continue;\n  seen.add(key);\n\n  // Publisher name: from the link, or from the title for Google News (\"Headline - Publisher\")\n  const host = (String(a.link).match(/^https?:\\/\\/([^/?#]+)/i) || [])[1] || '';\n  let source = host.replace(/^www\\./, '');\n  let title = a.title;\n  if (source === 'news.google.com' && title.includes(' - ')) {\n    source = title.slice(title.lastIndexOf(' - ') + 3);\n    title = title.slice(0, title.lastIndexOf(' - '));\n  }\n\n  articles.push({\n    title,\n    link: a.link,\n    source,\n    published: new Date(published).toISOString().slice(0, 10),\n    snippet: String(a.contentSnippet || a.content || '').replace(/\\s+/g, ' ').slice(0, 300),\n  });\n}\n\narticles.sort((x, y) => (x.published < y.published ? 1 : -1));\nreturn [{ json: { articles: articles.slice(0, s.max_articles), article_count: articles.length } }];\n"
+      },
+      "id": "72731df6-2255-2f63-9d1a-a9e76642e0c3",
+      "name": "Clean and dedupe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst { articles, article_count } = $input.first().json;\n\nconst system = `You are a marketing intelligence analyst for ${s.brand_context}.\nYou read a week of industry news and turn it into a short brief a social media and content team can act on today.\nRules:\n- Only use the articles provided. Do not invent events, numbers or quotes.\n- Use article links as evidence.\n- ${s.house_rules.join('\\n- ')}\n- Reply with JSON only.`;\n\nconst list = articles\n  .map((a, i) => `${i + 1}. [${a.published}] ${a.title} (${a.source})\\n${a.snippet}\\n${a.link}`)\n  .join('\\n\\n');\n\nconst user = `Here are ${articles.length} article${articles.length === 1 ? '' : 's'} from the last ${s.lookback_days} days:\n\n${list || 'No articles were found this week.'}\n\nReturn this JSON:\n{\n  \"summary\": \"3 to 4 sentences on what moved this week\",\n  \"themes\": [{ \"theme\": \"\", \"why_it_matters\": \"\", \"evidence_links\": [\"\"] }],\n  \"competitor_moves\": [{ \"who\": \"\", \"what\": \"\", \"link\": \"\" }],\n  \"risks\": [\"\"],\n  \"content_angles\": [{ \"angle\": \"\", \"format\": \"post, thread, article or video\", \"hook\": \"first line of the post\" }],\n  \"watch_next_week\": [\"\"]\n}\nGive 3 to 5 themes and 4 to 6 content angles. Use empty arrays when there is nothing to report.`;\n\nreturn [{\n  json: {\n    context: { week_of: new Date().toISOString().slice(0, 10), article_count },\n    llm_request: {\n      model: s.anthropic_model,\n      max_tokens: 3000,\n      system,\n      messages: [{ role: 'user', content: user }],\n    },\n  },\n}];\n"
+      },
+      "id": "06651b09-9c91-48c1-11b5-385adb7119f1",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "34bd6a1f-ba6b-051d-bc13-96dba9d6384f",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "221fc665-f3a5-17b5-562a-5dc1e14f8e87",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nif (r.parse_error) return toMessages(`Narrative radar: could not read the AI reply.\\n\\n${r.raw_reply}`);\n\nconst text = [\n  bold(`Narrative radar, week of ${r.week_of}`) + ` (${r.article_count} article${r.article_count === 1 ? '' : 's'} scanned)`,\n  '',\n  r.summary,\n  '',\n  bold('Themes'),\n  list(r.themes, (t) => `- ${t.theme}: ${t.why_it_matters}`),\n  '',\n  bold('Competitor moves'),\n  list(r.competitor_moves, (c) => `- ${c.who}: ${c.what} ${c.link || ''}`) || '- Nothing notable',\n  '',\n  bold('Content angles to use this week'),\n  list(r.content_angles, (c) => `- ${c.angle} (${c.format})\\n  Hook: ${c.hook}`),\n  '',\n  bold('Risks to watch'),\n  list(r.risks, (x) => `- ${x}`) || '- None flagged',\n].join('\\n');\n\nreturn toMessages(text);\n"
+      },
+      "id": "5f0eb1a5-3d05-5cb3-8dfe-92c45883a1f3",
+      "name": "Format digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "9e6db777-7631-c91b-c75c-0ea1f3a7bef0",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst join = (arr, fn) => (arr || []).map(fn).join('\\n');\nreturn [{\n  json: {\n    week_of: r.week_of,\n    article_count: r.article_count,\n    summary: r.summary || r.raw_reply || '',\n    themes: join(r.themes, (t) => `${t.theme}: ${t.why_it_matters}`),\n    content_angles: join(r.content_angles, (c) => `${c.angle} | ${c.hook}`),\n    risks: join(r.risks, (x) => x),\n  },\n}];\n"
+      },
+      "id": "fe0dfb6b-3693-54b9-a191-2554b05e4d1d",
+      "name": "Prepare sheet row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Radar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9e943189-0bf8-633a-b525-935071c72661",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 9am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build feed list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build feed list": {
+      "main": [
+        [
+          {
+            "node": "Read feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read feeds": {
+      "main": [
+        [
+          {
+            "node": "Clean and dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and dedupe": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare sheet row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format digest": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare sheet row": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
