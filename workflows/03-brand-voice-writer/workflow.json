@@ -1,0 +1,501 @@
+{
+  "name": "03 Brand voice writer",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 03 Brand voice writer\nOne brief becomes an X post, an X thread, a LinkedIn post and a Telegram or Discord announcement in your brand voice. Every draft is checked against your rules (no em dashes, no hashtags, banned phrases, character limits). If a draft fails, Claude fixes it once before it reaches you.\n\n**Set up**\n1. Open **Settings**: fill in the `brand` block, webhook URL and sheet URL.\n2. On both **Ask Claude** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add a tab called `Drafts`.\n4. Open the form URL and submit a test brief.",
+        "height": 360,
+        "width": 560,
+        "color": 5
+      },
+      "id": "77c828a7-65cc-7d7b-c5ac-4a6f91c6d323",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Content brief",
+        "formDescription": "Tell us what to announce. Drafts for every platform will land in Slack or Discord.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "placeholder": "e.g. New card feature: spend in 40 currencies",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Key points",
+              "fieldType": "textarea",
+              "placeholder": "Facts only. One per line.",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Link",
+              "placeholder": "https://"
+            },
+            {
+              "fieldLabel": "Call to action",
+              "placeholder": "e.g. Update the app to try it"
+            },
+            {
+              "fieldLabel": "Anything else",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0391da3-0a98-f769-92f6-f1fa3b89a026",
+      "name": "Content brief form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "06c33857-e25a-2801-e3ed-ebd1ef7ea442"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand: {\n      name: 'Your brand',\n      what_it_does: 'One sentence on what the product does',\n      audience: 'Who you are talking to',\n      voice: 'Clear, warm and confident. Talks like a smart friend, not a bank. Short sentences.',\n      spelling: 'US English',\n      example_posts: [\n        'Paste one or two of your best past posts here so the AI can match them.',\n      ],\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "65070e68-32fe-ee74-4d7c-9424f4b33138",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Content brief form').first().json;\nconst brand = s.brand;\n\nconst system = `You are the social media writer for ${brand.name}. ${brand.what_it_does}\nAudience: ${brand.audience}\nVoice: ${brand.voice}\nSpelling: ${brand.spelling}\nPosts that sound right:\n${brand.example_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- X posts and each thread post must be 280 characters or fewer, including the link.\n- Use only the key points given. Do not add features, numbers or claims.\n- Reply with JSON only.`;\n\nconst user = `Topic: ${f['Topic']}\nKey points:\n${f['Key points']}\nLink: ${f['Link'] || 'none'}\nCall to action: ${f['Call to action'] || 'none'}\nNotes: ${f['Anything else'] || 'none'}\n\nReturn this JSON:\n{\n  \"x_post\": \"single post\",\n  \"x_thread\": [\"4 to 6 posts, the first one is the hook\"],\n  \"linkedin_post\": \"120 to 220 words, first line works on its own without clickbait\",\n  \"community_post\": \"Telegram or Discord announcement, short paragraphs, clear call to action\",\n  \"notes_for_reviewer\": \"anything you were unsure about\"\n}`;\n\nreturn [{\n  json: {\n    context: { submitted_at: new Date().toISOString(), topic: f['Topic'], link: f['Link'] || '' },\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "e898c973-cf9a-28f5-5731-8fcf59324900",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "9d54e4fb-e27d-ab1d-073c-adb898f44e67",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "99a4023c-8e05-17e0-ade0-4ad211d141eb",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Checks every draft against the brand rules. No AI here, just plain rules.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst banned = s.banned_phrases.map((p) => p.toLowerCase());\nconst issues = [];\n\nfunction check(label, text, maxLength) {\n  const t = String(text || '');\n  if (!t.trim()) issues.push(`${label}: empty`);\n  if (/[\\u2014\\u2013]/.test(t)) issues.push(`${label}: has an em or en dash`);\n  if (/(^|\\s)#[A-Za-z]\\w*/.test(t)) issues.push(`${label}: has a hashtag`);\n  banned.forEach((p) => {\n    if (t.toLowerCase().includes(p)) issues.push(`${label}: uses \"${p}\"`);\n  });\n  if (maxLength && t.length > maxLength) issues.push(`${label}: ${t.length} characters (limit ${maxLength})`);\n}\n\nif (d.parse_error) issues.push('AI reply could not be read');\ncheck('X post', d.x_post, 280);\n(d.x_thread || []).forEach((post, i) => check(`Thread post ${i + 1}`, post, 280));\ncheck('LinkedIn post', d.linkedin_post);\ncheck('Community post', d.community_post);\n\nreturn { json: { ...d, qa_issues: issues, qa_pass: issues.length === 0 } };\n"
+      },
+      "id": "fe851b7b-2903-1c1f-fc4a-c45f09b0fc35",
+      "name": "Brand rules check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "9c775741-36cd-fa99-cde2-44895c62a3b5",
+              "leftValue": "={{ $json.qa_pass }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1c49f024-d0e4-391e-d570-8b283d29072c",
+      "name": "Passed brand check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst { qa_issues, qa_pass, submitted_at, topic, link, raw_reply, parse_error, ...drafts } = $json;\n\nconst system = `You are an editor. Fix the drafts so they pass every rule. Keep the meaning and the voice. Change as little as possible.\nRules:\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- X posts and each thread post must be 280 characters or fewer.\n- Reply with JSON only, same keys as the input.`;\n\nconst user = `Problems found:\n- ${qa_issues.join('\\n- ')}\n\nDrafts:\n${parse_error ? raw_reply : JSON.stringify(drafts, null, 2)}\n\nReturn JSON with keys: x_post, x_thread, linkedin_post, community_post, notes_for_reviewer.`;\n\nreturn {\n  json: {\n    context: { submitted_at, topic, link },\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+      },
+      "id": "a82b049e-523c-4836-a9ce-858f370b6fbe",
+      "name": "Build fix request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        516.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "df8dab11-bf31-521d-9626-35fb98aad753",
+      "name": "Ask Claude to fix",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        516.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build fix request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "cf4be03a-ed68-1069-a615-b32486b6cb1e",
+      "name": "Read fixed drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        516.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Checks every draft against the brand rules. No AI here, just plain rules.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst banned = s.banned_phrases.map((p) => p.toLowerCase());\nconst issues = [];\n\nfunction check(label, text, maxLength) {\n  const t = String(text || '');\n  if (!t.trim()) issues.push(`${label}: empty`);\n  if (/[\\u2014\\u2013]/.test(t)) issues.push(`${label}: has an em or en dash`);\n  if (/(^|\\s)#[A-Za-z]\\w*/.test(t)) issues.push(`${label}: has a hashtag`);\n  banned.forEach((p) => {\n    if (t.toLowerCase().includes(p)) issues.push(`${label}: uses \"${p}\"`);\n  });\n  if (maxLength && t.length > maxLength) issues.push(`${label}: ${t.length} characters (limit ${maxLength})`);\n}\n\nif (d.parse_error) issues.push('AI reply could not be read');\ncheck('X post', d.x_post, 280);\n(d.x_thread || []).forEach((post, i) => check(`Thread post ${i + 1}`, post, 280));\ncheck('LinkedIn post', d.linkedin_post);\ncheck('Community post', d.community_post);\n\nreturn { json: { ...d, qa_issues: issues, qa_pass: issues.length === 0 } };\n"
+      },
+      "id": "0302f774-b7aa-4d8d-2fb1-fb0737de7fe0",
+      "name": "Recheck brand rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        516.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const d = $json;\nreturn {\n  json: {\n    submitted_at: d.submitted_at,\n    topic: d.topic,\n    x_post: d.x_post || '',\n    x_thread: (d.x_thread || []).join('\\n\\n'),\n    linkedin_post: d.linkedin_post || '',\n    community_post: d.community_post || '',\n    brand_check: d.qa_pass ? 'Passed' : 'Needs a human edit',\n    issues: (d.qa_issues || []).join('\\n'),\n    notes_for_reviewer: d.notes_for_reviewer || '',\n  },\n};\n"
+      },
+      "id": "22b98c74-4f4e-de8b-accb-b0ce2f06122f",
+      "name": "Prepare drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst d = $input.first().json;\nconst text = [\n  bold(`Drafts ready: ${d.topic}`) + ` (brand check: ${d.brand_check})`,\n  d.issues ? `Issues left:\\n${d.issues}` : '',\n  '', bold('X post'), d.x_post,\n  '', bold('X thread'), d.x_thread,\n  '', bold('LinkedIn'), d.linkedin_post,\n  '', bold('Telegram / Discord'), d.community_post,\n  d.notes_for_reviewer ? `\\n${bold('Notes')}\\n${d.notes_for_reviewer}` : '',\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "12e7bee2-9e04-3bb6-abb4-a785331fd0ec",
+      "name": "Format message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "1c77d020-6031-1449-d70c-4ec55372c0cc",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Drafts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "5f53b425-3459-a595-a3a9-eb9e2df02736",
+      "name": "Save drafts to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2880,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Content brief form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Brand rules check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand rules check": {
+      "main": [
+        [
+          {
+            "node": "Passed brand check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passed brand check?": {
+      "main": [
+        [
+          {
+            "node": "Prepare drafts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build fix request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build fix request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude to fix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude to fix": {
+      "main": [
+        [
+          {
+            "node": "Read fixed drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read fixed drafts": {
+      "main": [
+        [
+          {
+            "node": "Recheck brand rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck brand rules": {
+      "main": [
+        [
+          {
+            "node": "Prepare drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare drafts": {
+      "main": [
+        [
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save drafts to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
