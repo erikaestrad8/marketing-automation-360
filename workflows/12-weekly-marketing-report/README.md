@@ -2,12 +2,12 @@
 
 **Pillar:** Analytics and reporting  
 **Funnel stage:** Ops layer  
-**Runs on:** Every Monday 8am
+**Runs:** Every Monday 8am
 
-Week-over-week change for every channel and metric, written up as a report with wins, concerns and next steps.
+It shows the week-over-week change for every channel and metric, written up as a report with wins, concerns and next steps.
 
-## The problem
-Weekly reports eat a morning of copying numbers between dashboards, and the write-up still ends up as a list of numbers with no next steps.
+## Why I built it
+The weekly report used to eat a Monday morning of copying numbers between dashboards, and it still ended up as a list of numbers with no next steps. I wanted the math done automatically and the write-up focused on what to do next.
 
 ## How it works
 ```mermaid
@@ -37,27 +37,27 @@ flowchart LR
   n10 --> n11
 ```
 
-1. Runs every Monday and reads a simple KPI log (week, channel, metric, value). Other workflows or a quick manual update can fill it.
+1. Every Monday it reads a simple KPI log (week, channel, metric, value). The other workflows or a quick manual update can fill it.
 2. Code finds the two latest weeks and works out the change for every metric. Big moves are flagged.
-3. Claude writes the report: headline, summary, wins, concerns, likely drivers and actions with owners.
-4. The report goes to Slack or Discord and a Reports tab keeps the history.
+3. The AI step writes the report: headline, summary, wins, concerns, likely drivers and actions with owners.
+4. The report goes to Slack or Discord, and a Reports tab keeps the history.
 
-## What you need
+## Run it yourself
 - n8n (cloud or self-hosted)
-- An Anthropic API key for the Claude calls
+- An Anthropic API key
 - A Google Sheet with these tabs:
   - `KPI log` (input): [kpi-log.csv](../../templates/kpi-log.csv)
   - `Reports` (output): [reports.csv](../../templates/reports.csv)
-- A Slack or Discord incoming webhook URL for the alerts
+- A Slack or Discord incoming webhook
 
-## Settings to edit
-Everything you might want to change lives in the **Settings** node at the start of the workflow:
+## Making it yours
+All settings live in the **Settings** node at the start:
 
-- `report_for`, `north_star` and `big_move` threshold
+- `report_for`, `north_star` and the `big_move` threshold
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` if you want a different Claude model
+- `anthropic_model` to switch models
 
-## What to measure
+## How I measure it
 - Hours spent on the weekly report
 - Share of report actions completed the following week
 
@@ -67,4 +67,4 @@ n8n, Google Sheets, JavaScript analysis, Claude API, Slack or Discord
 ## Files
 - [`workflow.json`](workflow.json): import this into n8n
 
-Setup steps for every workflow are in [SETUP.md](../../SETUP.md).
+Setup steps are in [SETUP.md](../../SETUP.md).
