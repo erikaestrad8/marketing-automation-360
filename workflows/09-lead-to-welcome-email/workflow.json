@@ -1,0 +1,488 @@
+{
+  "name": "09 Lead to personalized welcome email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 09 Lead to personalized welcome email\nWhen someone signs up, Claude puts them in a segment, scores the lead and writes a personal welcome email. A switch in Settings decides whether emails send automatically or wait for review. Hot leads ping the team.\n\n**Set up**\n1. Open **Settings**: describe your segments, set `send_mode`, sender name, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Send welcome email**, pick your Gmail credential.\n4. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Leads`.\n5. Open the form URL and sign up as a test lead.",
+        "height": 380,
+        "width": 560,
+        "color": 5
+      },
+      "id": "2e6a38bf-527e-0e5c-4041-8468b09c1977",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Join the waitlist",
+        "formDescription": "Tell us a bit about you and we'll send what's most useful.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company or project"
+            },
+            {
+              "fieldLabel": "Role",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Founder"
+                  },
+                  {
+                    "option": "Marketer"
+                  },
+                  {
+                    "option": "Developer"
+                  },
+                  {
+                    "option": "Trader or investor"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "What are you most interested in",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "How did you hear about us",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "X"
+                  },
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "Telegram"
+                  },
+                  {
+                    "option": "Friend"
+                  },
+                  {
+                    "option": "Event"
+                  },
+                  {
+                    "option": "Search"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cdfce7e5-9972-b8f8-4b69-080b464426ef",
+      "name": "Signup form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "9ab612a7-aa1c-c4b1-af81-0b6e1f986b18"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // 'review' saves emails to the sheet for a human to send. 'auto' sends them right away.\n    send_mode: 'review',\n    sender_name: 'Your name at Your brand',\n    hot_lead_score: 70, // leads at or above this score ping the team\n\n    product: 'Your product in one sentence, plus the two or three things new users should do first.',\n    segments: [\n      { name: 'Builder', who: 'Founders and developers who may integrate or partner', first_step: 'Book a partner call' },\n      { name: 'Marketer', who: 'Marketers and community leads', first_step: 'Read the creator and affiliate guide' },\n      { name: 'Everyday user', who: 'People who want to use the product for themselves', first_step: 'Download the app and finish setup' },\n      { name: 'Investor or trader', who: 'People focused on markets and tokens', first_step: 'Follow official announcements' },\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "28bf608a-7caf-0dd5-ce4d-79353f367ccf",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Signup form').first().json;\n\nconst system = `You are a lifecycle marketer. Put each new signup in one segment, score how likely they are to become an active user or partner, and write their welcome email.\nProduct: ${s.product}\nSegments:\n${s.segments.map((x) => `- ${x.name}: ${x.who}. First step: ${x.first_step}`).join('\\n')}\nEmail rules:\n- 80 to 140 words, plain text, written like a person not a newsletter.\n- Use their first name once. Mention what they said they care about.\n- One clear next step from their segment.\n- Sign off as: ${s.sender_name}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\nReply with JSON only.`;\n\nconst user = `First name: ${f['First name']}\nCompany or project: ${f['Company or project'] || 'none'}\nRole: ${f['Role'] || 'not given'}\nInterested in: ${f['What are you most interested in'] || 'not given'}\nHeard about us from: ${f['How did you hear about us'] || 'not given'}\n\nReturn this JSON:\n{ \"segment\": \"\", \"segment_reason\": \"\", \"lead_score\": 0, \"subject\": \"\", \"email_body\": \"\", \"next_best_action\": \"\", \"follow_up_in_days\": 3 }`;\n\nreturn [{\n  json: {\n    context: {\n      submitted_at: new Date().toISOString(),\n      first_name: f['First name'],\n      email: String(f['Email'] || '').trim().toLowerCase(),\n      company: f['Company or project'] || '',\n      role: f['Role'] || '',\n      interest: f['What are you most interested in'] || '',\n      source: f['How did you hear about us'] || '',\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 1200, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "db6d7a09-81fa-3cbf-b7e3-fc18616e4510",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "993eb3d1-b75b-22df-99b0-078c5bcdf7a4",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "ec7e0a8a-7774-8518-ac61-4a295048d0c4",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const s = $('Settings').first().json;\nconst r = { ...$json };\nconst validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(r.email);\nconst emailReady = Boolean(validEmail && !r.parse_error && r.subject && r.email_body);\n\nr.auto_send = s.send_mode === 'auto' && emailReady;\nr.hot_lead = Number(r.lead_score) >= s.hot_lead_score;\nr.status = !emailReady ? 'Needs a human: email not ready' : r.auto_send ? 'Sent automatically' : 'Waiting for review';\nreturn { json: r };\n"
+      },
+      "id": "20ff04c5-49f8-f329-1d4c-fb9e59cff3c4",
+      "name": "Route the lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "215a6ece-2dcd-2ce3-217a-18919c59d337",
+              "leftValue": "={{ $json.auto_send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "84c5fa7e-2a27-c5b8-cc29-17834cfff711",
+      "name": "Auto-send on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        210
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $('Settings').first().json.sender_name }}"
+        }
+      },
+      "id": "ea010cea-dcf8-ef11-e99e-1f749b9f5d82",
+      "name": "Send welcome email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        210
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "126e819d-d7ec-ed94-470d-db75793ca318",
+              "leftValue": "={{ $json.hot_lead }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c338bc4-9bec-00d6-3607-24221494fec4",
+      "name": "Hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nconst text = [\n  bold(`Hot lead: ${r.first_name} (${r.segment}, score ${r.lead_score})`),\n  `${r.email}${r.company ? ', ' + r.company : ''}`,\n  `Role: ${r.role}. Heard from: ${r.source}`,\n  `Interested in: ${r.interest}`,\n  '',\n  `Next best action: ${r.next_best_action}`,\n  `Welcome email: ${r.status}`,\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "43170e68-0a25-9eb8-85ff-5bac2f028d92",
+      "name": "Format hot lead alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "f2ecbf74-49e0-dec7-788e-d87739f18e65",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        397.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nreturn {\n  json: {\n    submitted_at: r.submitted_at,\n    first_name: r.first_name,\n    email: r.email,\n    company: r.company,\n    role: r.role,\n    source: r.source,\n    interest: r.interest,\n    segment: r.segment || '',\n    lead_score: r.lead_score ?? '',\n    subject: r.subject || '',\n    email_body: r.email_body || r.raw_reply || '',\n    next_best_action: r.next_best_action || '',\n    follow_up_in_days: r.follow_up_in_days || '',\n    status: r.status,\n  },\n};\n"
+      },
+      "id": "d5305957-888b-053e-6258-a334d149b6c0",
+      "name": "Prepare lead row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        584.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "4bb83188-c78f-dc56-2f8c-ef93a54070a2",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        584.0
+      ]
+    }
+  ],
+  "connections": {
+    "Signup form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Route the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route the lead": {
+      "main": [
+        [
+          {
+            "node": "Auto-send on?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare lead row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-send on?": {
+      "main": [
+        [
+          {
+            "node": "Send welcome email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Format hot lead alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format hot lead alert": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare lead row": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
