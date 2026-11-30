@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 10 Ad fatigue watchdog and copy refresh\nEvery morning it reads daily ad results, compares each ad's last 3 days with the 7 days before, and flags ads with falling click rate, low click rate or high cost per conversion. For each flagged ad, Claude explains what is likely wrong and writes three new copy variants to test.\n\nTen days of sample data for three ads are pinned to **Read ad performance**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your thresholds, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Ad performance` template and add an `Ad refresh` tab.",
+        "content": "## 10 Ad fatigue watchdog and copy refresh\nEvery morning it reads daily ad results, compares each ad's last 3 days with the 7 days before, and flags ads with falling click rate, low click rate or high cost per conversion. For each flagged ad, the AI explains what is likely wrong and writes three new copy variants to test.\n\nTen days of sample data for three ads are pinned to **Read ad performance**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your thresholds, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Ad performance` template and add an `Ad refresh` tab.",
         "height": 400,
         "width": 560,
         "color": 5
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    thresholds: {\n      fatigue_drop: 0.25,     // flag if click rate fell 25% or more vs the 7 days before\n      min_ctr: 0.008,         // flag if click rate is under 0.8%\n      max_cpa: 25,            // flag if cost per conversion is over this (USD)\n      min_impressions: 5000,  // ignore ads with too little data\n    },\n    brand_voice: 'Clear and confident. Everyday benefits over features. No hype.',\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    thresholds: {\n      fatigue_drop: 0.25,     // flag if click rate fell 25% or more vs the 7 days before\n      min_ctr: 0.008,         // flag if click rate is under 0.8%\n      max_cpa: 25,            // flag if cost per conversion is over this (USD)\n      min_impressions: 5000,  // ignore ads with too little data\n    },\n    brand_voice: 'Clear and confident. Everyday benefits over features. No hype.',\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "c19014b9-4382-019f-8724-e48de07b133c",
       "name": "Settings",
@@ -141,7 +141,7 @@
         }
       },
       "id": "2a76fddd-6272-fa7e-bd0b-9c32d983870e",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -155,7 +155,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "b82baec7-cd6e-706e-5950-528f979ffd5e",
       "name": "Read AI reply",
@@ -302,14 +302,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

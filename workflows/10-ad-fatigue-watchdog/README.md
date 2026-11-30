@@ -18,7 +18,7 @@ flowchart LR
   n3["Read ad performance"]
   n4["Find tired ads"]
   n5["Build request"]
-  n6{{"Ask Claude"}}
+  n6{{"Ask AI"}}
   n7["Read AI reply"]
   n8["Format alert"]
   n9["Send to Slack or Discord"]
