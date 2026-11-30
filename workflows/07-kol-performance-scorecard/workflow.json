@@ -1,0 +1,449 @@
+{
+  "name": "07 KOL performance scorecard",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 07 KOL performance scorecard\nEvery Monday it reads your KOL tracker, works out CPM, cost per engagement, engagement rate, click rate and cost per signup for each post, scores each KOL against your targets and sorts them into Keep and scale, Renegotiate or Drop. Claude adds a short summary with where to move budget.\n\nSample KOL rows are pinned to **Read KOL tracker**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your targets, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KOL tracker` template and add a `KOL scorecard` tab.",
+        "height": 400,
+        "width": 560,
+        "color": 5
+      },
+      "id": "be9b1f82-3bb7-d96e-85bf-55b38d10b810",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "32f54131-2bd0-7bf0-e1ca-8279160ad95a",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "9c590fcb-a01c-b77f-bb51-9075c31a093b",
+      "name": "Every Monday 10am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        482.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    currency: 'USD',\n\n    // What good looks like. Scores are measured against these.\n    targets: {\n      max_cpm: 15,              // cost per 1,000 impressions\n      max_cost_per_engagement: 0.4,\n      max_cost_per_signup: 20,\n      min_engagement_rate: 0.02, // 2%\n      min_click_rate: 0.005,     // 0.5%\n    },\n  },\n}];\n"
+      },
+      "id": "30052a67-d909-a10f-fcf9-ff268595452e",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KOL tracker",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a23cb930-3870-942a-f209-49fc8f4833ac",
+      "name": "Read KOL tracker",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst t = s.targets;\nconst num = (v) => (v === '' || v === null || v === undefined ? null : Number(v));\nconst round = (v, d = 2) => (v === null || !isFinite(v) ? '' : Math.round(v * 10 ** d) / 10 ** d);\n\n// Full points when a metric hits target, partial points when it misses\nconst costPoints = (value, target, max) => (value === null || !isFinite(value) ? 0 : Math.min(1, target / value) * max);\nconst ratePoints = (value, target, max) => (value === null ? 0 : Math.min(1, value / target) * max);\n\nconst weekOf = new Date().toISOString().slice(0, 10);\n\nreturn $input.all().map((item) => {\n  const k = item.json;\n  const fee = num(k.fee_usd);\n  const imp = num(k.impressions);\n  const eng = num(k.engagements);\n  const clicks = num(k.link_clicks);\n  const signups = num(k.signups);\n\n  if (!imp || fee === null) {\n    return { json: { week_of: weekOf, kol_handle: k.kol_handle, platform: k.platform, campaign: k.campaign, fee: fee ?? '', score: '', tier: 'Needs data', cpm: '', cost_per_engagement: '', engagement_rate: '', click_rate: '', signups: '', cost_per_signup: '', post_url: k.post_url } };\n  }\n\n  const cpm = (fee / imp) * 1000;\n  const cpe = eng ? fee / eng : null;\n  const er = eng / imp;\n  const ctr = clicks / imp;\n  const cps = signups ? fee / signups : null;\n\n  const score =\n    costPoints(cpm, t.max_cpm, 20) +\n    costPoints(cpe, t.max_cost_per_engagement, 15) +\n    costPoints(cps, t.max_cost_per_signup, 35) +\n    ratePoints(er, t.min_engagement_rate, 15) +\n    ratePoints(ctr, t.min_click_rate, 15);\n\n  const tier = score >= 70 ? 'Keep and scale' : score >= 45 ? 'Renegotiate' : 'Drop';\n\n  return {\n    json: {\n      week_of: weekOf,\n      kol_handle: k.kol_handle,\n      platform: k.platform,\n      campaign: k.campaign,\n      fee,\n      score: Math.round(score),\n      tier,\n      cpm: round(cpm),\n      cost_per_engagement: round(cpe),\n      engagement_rate: round(er * 100, 2) + '%',\n      click_rate: round(ctr * 100, 2) + '%',\n      signups,\n      cost_per_signup: round(cps),\n      post_url: k.post_url,\n    },\n  };\n}).sort((a, b) => (Number(b.json.score) || -1) - (Number(a.json.score) || -1));\n"
+      },
+      "id": "e199c2ee-8ecb-256e-f8e0-81a020f38d3f",
+      "name": "Score each KOL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst rows = $input.all().map((i) => i.json);\n\nconst table = rows\n  .map((r) => `${r.kol_handle} | ${r.platform} | ${r.campaign} | fee ${r.fee} | score ${r.score} | ${r.tier} | CPM ${r.cpm} | CPE ${r.cost_per_engagement} | ER ${r.engagement_rate} | CTR ${r.click_rate} | signups ${r.signups} | cost/signup ${r.cost_per_signup}`)\n  .join('\\n');\n\nconst system = `You are an influencer marketing manager reviewing weekly KOL results. Currency: ${s.currency}.\nTargets: CPM under ${s.targets.max_cpm}, cost per engagement under ${s.targets.max_cost_per_engagement}, cost per signup under ${s.targets.max_cost_per_signup}, engagement rate over ${s.targets.min_engagement_rate * 100}%, click rate over ${s.targets.min_click_rate * 100}%.\nUse only the numbers given. Be direct. No em dashes. No hashtags. Reply with JSON only.`;\n\nconst user = `Scored KOL posts:\n${table}\n\nReturn this JSON:\n{\n  \"headline\": \"one sentence\",\n  \"top_performers\": [{ \"kol\": \"\", \"why\": \"\" }],\n  \"underperformers\": [{ \"kol\": \"\", \"why\": \"\", \"action\": \"renegotiate, change format or drop\" }],\n  \"budget_shift\": \"where to move budget next cycle and roughly how much\",\n  \"data_gaps\": [\"posts missing data\"],\n  \"next_steps\": [\"\"]\n}`;\n\nreturn [{\n  json: {\n    context: { week_of: rows[0]?.week_of, kol_count: rows.length },\n    llm_request: { model: s.anthropic_model, max_tokens: 2000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "ce877b9d-71db-9d40-57a7-e2d3e34f10aa",
+      "name": "Build summary request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "52aac99f-f39d-f86b-198a-7be50c55ed94",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        278.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build summary request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "fcc6c150-6ac6-cf52-95df-00d85ba79c31",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nconst rows = $('Score each KOL').all().map((i) => i.json);\nconst text = [\n  bold(`KOL scorecard, week of ${r.week_of}`) + ` (${r.kol_count} posts)`,\n  r.headline || r.raw_reply,\n  '',\n  bold('Leaderboard'),\n  list(rows, (k) => `- ${k.kol_handle} (${k.platform}): ${k.score === '' ? 'n/a' : k.score + '/100'}, ${k.tier}, cost per signup ${k.cost_per_signup || 'n/a'}`),\n  '',\n  bold('Top performers'),\n  list(r.top_performers, (x) => `- ${x.kol}: ${x.why}`),\n  '',\n  bold('Underperformers'),\n  list(r.underperformers, (x) => `- ${x.kol}: ${x.why} Action: ${x.action}`),\n  '',\n  bold('Budget shift'),\n  r.budget_shift || '',\n  '',\n  bold('Next steps'),\n  list(r.next_steps, (x) => `- ${x}`),\n].join('\\n');\nreturn toMessages(text);\n"
+      },
+      "id": "6e82bd03-d4e1-84c4-9e2c-facad3ca88cd",
+      "name": "Format scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "7cdc3c78-aba0-f26c-99ca-682e2c74a510",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KOL scorecard",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "13c99f28-ddf5-8310-3f66-03064b8311d9",
+      "name": "Save to KOL scorecard",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 10am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read KOL tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read KOL tracker": {
+      "main": [
+        [
+          {
+            "node": "Score each KOL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score each KOL": {
+      "main": [
+        [
+          {
+            "node": "Build summary request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to KOL scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Format scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format scorecard": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read KOL tracker": [
+      {
+        "json": {
+          "kol_handle": "@kol_alpha",
+          "platform": "X",
+          "campaign": "Card launch",
+          "post_url": "https://x.com/kol_alpha/status/1",
+          "post_date": "2026-11-18",
+          "fee_usd": 1500,
+          "impressions": 210000,
+          "engagements": 6400,
+          "link_clicks": 2100,
+          "signups": 160,
+          "region": "Philippines"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_bravo",
+          "platform": "X",
+          "campaign": "Card launch",
+          "post_url": "https://x.com/kol_bravo/status/2",
+          "post_date": "2026-11-18",
+          "fee_usd": 3000,
+          "impressions": 95000,
+          "engagements": 1100,
+          "link_clicks": 380,
+          "signups": 21,
+          "region": "Global"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_charlie",
+          "platform": "YouTube",
+          "campaign": "Card launch",
+          "post_url": "https://youtube.com/watch?v=3",
+          "post_date": "2026-11-19",
+          "fee_usd": 4000,
+          "impressions": 150000,
+          "engagements": 9800,
+          "link_clicks": 3300,
+          "signups": 290,
+          "region": "Japan"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_delta",
+          "platform": "Telegram",
+          "campaign": "Card launch",
+          "post_url": "https://t.me/kol_delta/4",
+          "post_date": "2026-11-19",
+          "fee_usd": 800,
+          "impressions": 40000,
+          "engagements": 700,
+          "link_clicks": 900,
+          "signups": 75,
+          "region": "Vietnam"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_echo",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "post_url": "https://x.com/kol_echo/status/5",
+          "post_date": "2026-11-20",
+          "fee_usd": 2500,
+          "impressions": 60000,
+          "engagements": 450,
+          "link_clicks": 120,
+          "signups": 4,
+          "region": "Global"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_foxtrot",
+          "platform": "TikTok",
+          "campaign": "Wallet update",
+          "post_url": "https://tiktok.com/@kol_foxtrot/video/6",
+          "post_date": "2026-11-21",
+          "fee_usd": 1200,
+          "impressions": 320000,
+          "engagements": 15200,
+          "link_clicks": 1400,
+          "signups": 88,
+          "region": "Philippines"
+        }
+      },
+      {
+        "json": {
+          "kol_handle": "@kol_golf",
+          "platform": "X",
+          "campaign": "Wallet update",
+          "post_url": "https://x.com/kol_golf/status/7",
+          "post_date": "2026-11-22",
+          "fee_usd": 900,
+          "impressions": "",
+          "engagements": "",
+          "link_clicks": "",
+          "signups": "",
+          "region": "Korea"
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
