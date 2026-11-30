@@ -21,7 +21,7 @@ flowchart LR
   n6["Fetch competitor page"]
   n7["Extract headings"]
   n8["Build request"]
-  n9{{"Ask Claude"}}
+  n9{{"Ask AI"}}
   n10["Read AI reply"]
   n11["Render brief"]
   n12["Format message"]
