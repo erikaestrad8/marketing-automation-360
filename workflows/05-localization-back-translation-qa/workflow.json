@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 05 Localization with back-translation QA\nTranslates English copy into one or more languages using your glossary and style notes. A second, separate AI pass translates it back into English and flags any change in meaning, so a non-speaker can spot problems before a native reviewer signs off.\n\n**Set up**\n1. Open **Settings**: edit the glossary and style notes per language, webhook URL and sheet URL.\n2. On both **Ask Claude** nodes, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Localization`.\n4. Open the form URL and submit test copy.",
+        "content": "## 05 Localization with back-translation QA\nTranslates English copy into one or more languages using your glossary and style notes. A second, separate AI pass translates it back into English and flags any change in meaning, so a non-speaker can spot problems before a native reviewer signs off.\n\n**Set up**\n1. Open **Settings**: edit the glossary and style notes per language, webhook URL and sheet URL.\n2. On both **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Localization`.\n4. Open the form URL and submit test copy.",
         "height": 360,
         "width": 560,
         "color": 5
@@ -79,7 +79,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Tone and format rules for each language\n    language_style: {\n      'Japanese': 'Polite desu/masu form. Natural, not word for word. Full-width punctuation. Short sentences for mobile.',\n      'Korean': 'Polite haeyo-che for social posts, hapsyo-che for announcements. Natural, not word for word.',\n      'Simplified Chinese': 'Mainland usage. Clear and direct. Full-width punctuation.',\n      'Vietnamese': 'Friendly and polite. Avoid slang.',\n      'Spanish': 'Neutral Latin American Spanish. Use \"tu\" for social posts.',\n    },\n\n    glossary: {\n      // Words that must stay exactly as written\n      do_not_translate: ['Your brand', 'App Store', 'Google Play'],\n\n      // Approved translations for key terms\n      preferred_terms: {\n        'Japanese': { 'wallet': 'ウォレット', 'recovery phrase': 'リカバリーフレーズ', 'staking': 'ステーキング' },\n        'Korean': { 'wallet': '지갑', 'recovery phrase': '복구 구문', 'staking': '스테이킹' },\n      },\n    },\n\n    pass_score: 8, // back-translation fidelity score (1 to 10) needed to mark a translation ready\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Tone and format rules for each language\n    language_style: {\n      'Japanese': 'Polite desu/masu form. Natural, not word for word. Full-width punctuation. Short sentences for mobile.',\n      'Korean': 'Polite haeyo-che for social posts, hapsyo-che for announcements. Natural, not word for word.',\n      'Simplified Chinese': 'Mainland usage. Clear and direct. Full-width punctuation.',\n      'Vietnamese': 'Friendly and polite. Avoid slang.',\n      'Spanish': 'Neutral Latin American Spanish. Use \"tu\" for social posts.',\n    },\n\n    glossary: {\n      // Words that must stay exactly as written\n      do_not_translate: ['Your brand', 'App Store', 'Google Play'],\n\n      // Approved translations for key terms\n      preferred_terms: {\n        'Japanese': { 'wallet': 'ウォレット', 'recovery phrase': 'リカバリーフレーズ', 'staking': 'ステーキング' },\n        'Korean': { 'wallet': '지갑', 'recovery phrase': '복구 구문', 'staking': '스테이킹' },\n      },\n    },\n\n    pass_score: 8, // back-translation fidelity score (1 to 10) needed to mark a translation ready\n  },\n}];\n"
       },
       "id": "8ef2fc33-c95f-f2c5-a24f-73fcd6bef937",
       "name": "Settings",
@@ -146,7 +146,7 @@
         }
       },
       "id": "529f4ed4-0101-9510-ad94-847db7f6a5ca",
-      "name": "Ask Claude: translate",
+      "name": "Ask AI: translate",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -160,7 +160,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "20a26ab3-dd91-6163-3c5b-b49fae3b660b",
       "name": "Read translation",
@@ -214,7 +214,7 @@
         }
       },
       "id": "27ad1d92-70a9-dba6-5248-fb2d155dfc0b",
-      "name": "Ask Claude: back-translate",
+      "name": "Ask AI: back-translate",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -228,7 +228,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build back-translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build back-translation request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "ebbbfc46-dca9-668b-59ae-8e9272a75b2b",
       "name": "Read review",
@@ -353,14 +353,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude: translate",
+            "node": "Ask AI: translate",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude: translate": {
+    "Ask AI: translate": {
       "main": [
         [
           {
@@ -386,14 +386,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude: back-translate",
+            "node": "Ask AI: back-translate",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude: back-translate": {
+    "Ask AI: back-translate": {
       "main": [
         [
           {

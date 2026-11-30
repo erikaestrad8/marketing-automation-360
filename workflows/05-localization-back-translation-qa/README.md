@@ -16,10 +16,10 @@ flowchart LR
   n1["Settings"]
   n2["One item per language"]
   n3["Build translation request"]
-  n4{{"Ask Claude: translate"}}
+  n4{{"Ask AI: translate"}}
   n5["Read translation"]
   n6["Build back-translation request"]
-  n7{{"Ask Claude: back-translate"}}
+  n7{{"Ask AI: back-translate"}}
   n8["Read review"]
   n9["Glossary check and status"]
   n10["Format message"]
