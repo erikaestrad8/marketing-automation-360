@@ -15,7 +15,7 @@ flowchart LR
   n0(["Signup form"])
   n1["Settings"]
   n2["Build request"]
-  n3{{"Ask Claude"}}
+  n3{{"Ask AI"}}
   n4["Read AI reply"]
   n5["Route the lead"]
   n6{"Auto-send on?"}

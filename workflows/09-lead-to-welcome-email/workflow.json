@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 09 Lead to personalized welcome email\nWhen someone signs up, Claude puts them in a segment, scores the lead and writes a personal welcome email. A switch in Settings decides whether emails send automatically or wait for review. Hot leads ping the team.\n\n**Set up**\n1. Open **Settings**: describe your segments, set `send_mode`, sender name, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Send welcome email**, pick your Gmail credential.\n4. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Leads`.\n5. Open the form URL and sign up as a test lead.",
+        "content": "## 09 Lead to personalized welcome email\nWhen someone signs up, the AI puts them in a segment, scores the lead and writes a personal welcome email. A switch in Settings decides whether emails send automatically or wait for review. Hot leads ping the team.\n\n**Set up**\n1. Open **Settings**: describe your segments, set `send_mode`, sender name, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Send welcome email**, pick your Gmail credential.\n4. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Leads`.\n5. Open the form URL and sign up as a test lead.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -107,7 +107,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // 'review' saves emails to the sheet for a human to send. 'auto' sends them right away.\n    send_mode: 'review',\n    sender_name: 'Your name at Your brand',\n    hot_lead_score: 70, // leads at or above this score ping the team\n\n    product: 'Your product in one sentence, plus the two or three things new users should do first.',\n    segments: [\n      { name: 'Builder', who: 'Founders and developers who may integrate or partner', first_step: 'Book a partner call' },\n      { name: 'Marketer', who: 'Marketers and community leads', first_step: 'Read the creator and affiliate guide' },\n      { name: 'Everyday user', who: 'People who want to use the product for themselves', first_step: 'Download the app and finish setup' },\n      { name: 'Investor or trader', who: 'People focused on markets and tokens', first_step: 'Follow official announcements' },\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // 'review' saves emails to the sheet for a human to send. 'auto' sends them right away.\n    send_mode: 'review',\n    sender_name: 'Your name at Your brand',\n    hot_lead_score: 70, // leads at or above this score ping the team\n\n    product: 'Your product in one sentence, plus the two or three things new users should do first.',\n    segments: [\n      { name: 'Builder', who: 'Founders and developers who may integrate or partner', first_step: 'Book a partner call' },\n      { name: 'Marketer', who: 'Marketers and community leads', first_step: 'Read the creator and affiliate guide' },\n      { name: 'Everyday user', who: 'People who want to use the product for themselves', first_step: 'Download the app and finish setup' },\n      { name: 'Investor or trader', who: 'People focused on markets and tokens', first_step: 'Follow official announcements' },\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "28bf608a-7caf-0dd5-ce4d-79353f367ccf",
       "name": "Settings",
@@ -154,7 +154,7 @@
         }
       },
       "id": "993eb3d1-b75b-22df-99b0-078c5bcdf7a4",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -168,7 +168,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "ec7e0a8a-7774-8518-ac61-4a295048d0c4",
       "name": "Read AI reply",
@@ -382,14 +382,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {
