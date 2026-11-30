@@ -15,9 +15,13 @@ Go to **Credentials > Add credential** and create these once. Every workflow reu
 
 | Credential | Type in n8n | What to enter | Used by |
 |---|---|---|---|
-| Anthropic API key | **Header Auth** | Name: `x-api-key`. Value: your key from console.anthropic.com | Every **Ask AI** node |
+| Anthropic API key | **Header Auth** | Name: `x-api-key`. Value: your key from console.anthropic.com | Every **Ask AI** node, plus **Ask Claude (web search)** in workflow 14 |
 | Google Sheets | **Google Sheets OAuth2 API** | Sign in with Google | Every Google Sheets node |
 | Gmail | **Gmail OAuth2** | Sign in with Google | Only workflow 09 |
+| Perplexity API key (optional) | **Header Auth** | Name: `Authorization`. Value: `Bearer ` followed by your key from perplexity.ai | Only **Ask Perplexity** in workflow 14, when it's switched on |
+| OpenAI API key (optional) | **Header Auth** | Name: `Authorization`. Value: `Bearer ` followed by your key from platform.openai.com | Only **Ask OpenAI** in workflow 14, when it's switched on |
+
+Workflow 14 uses Claude's web search tool so answers reflect the live web. Web search is billed per search on top of tokens. `max_searches` in that workflow's Settings caps how many searches Claude can run per question, and the number of prompts sets how many questions go out each week.
 
 Slack and Discord don't need a credential. Each workflow posts to an incoming webhook URL that you paste into its Settings node:
 
@@ -41,15 +45,34 @@ The file has every tab the workflows read from or write to, with the right heade
 ## 5. Connect it
 
 1. Open the **Settings** node. Paste your `notify_webhook_url` and `sheet_url`, set `notify_platform` to `slack` or `discord`, then edit the brand and workflow settings.
-2. Open each **Ask AI** node and choose your Anthropic Header Auth credential under Authentication.
+2. Open each **Ask AI** node and choose your Anthropic Header Auth credential under Authentication. In workflow 14, do the same on **Ask Claude (web search)**, and pick the Perplexity and OpenAI credentials on **Ask Perplexity** and **Ask OpenAI** if you switch those engines on.
 3. Open each Google Sheets node and choose your Google credential.
 4. Save.
 
 ## 6. Test it
 
-- **Scheduled workflows (01, 04, 07, 10, 12):** click **Test workflow**. Workflows 04, 07, 10 and 12 use the pinned sample data until you unpin the sheet node (right-click the node > Unpin).
-- **Form workflows (02, 03, 05, 08, 09, 11):** click **Test workflow**, then fill in the form that opens.
+- **Scheduled workflows (01, 04, 07, 10, 12, 14):** click **Test workflow**. Workflows 04, 07, 10, 12 and 14 use the pinned sample data until you unpin the sheet node (right-click the node > Unpin).
+- **Form workflows (02, 03, 05, 08, 09, 11, 13):** click **Test workflow**, then fill in the form that opens. Workflow 13 has a sample submission pinned, so it runs without the form.
 - **Webhook workflow (06):** click **Test workflow**. It runs on the pinned sample message.
+
+### Testing 13 Personal brand voice engine
+
+1. Pick your Anthropic credential on all four **Ask AI** nodes and your Google credential on **Save drafts to Google Sheet**.
+2. Click **Test workflow**. It runs on the pinned voice note for the fictional Sample Leader.
+3. Check **Split into drafts**: you should see one item per idea and platform.
+4. Check **Ready for approval?**: drafts that failed a rule or scored under 7 go down the fix branch once.
+5. Look for one digest in Slack or Discord and new rows in `Personal brand drafts`, all marked Waiting for approval.
+6. To use your own leader, add them under `leaders` in Settings, unpin the form node (right-click > Unpin) and submit the form.
+
+### Testing 14 AI visibility tracker
+
+1. Pick your Anthropic credential on **Ask Claude (web search)** and **Ask AI: summary**, and your Google credential on the three sheet nodes.
+2. Leave Perplexity and OpenAI switched off for the first run. Click **Test workflow**. It compares against last week's sample rows pinned on **Read visibility log**.
+3. Check **Analyze answers**: one row per answer and tracked name, with mentioned, position, competitors and cited URLs.
+4. Check **Compare with last week**: the mention rate per name and engine, and the change against 2026-11-23.
+5. Look for the digest in Slack or Discord and new rows in `AI visibility log` and `AI visibility summary`.
+6. To switch on Perplexity or OpenAI, set `enabled: true` under `engines` in Settings and pick that engine's credential.
+7. Before the first real week, edit `tracked`, `competitors` and `prompts`, then unpin **Read visibility log** so it reads your real log.
 
 Check the output on each node, then look in your Slack or Discord channel and the Google Sheet.
 

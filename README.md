@@ -2,7 +2,7 @@
 
 I'm Erika Estrada, a marketing lead with 8+ years in Web3 and fintech at companies like EMURGO, NEAR Protocol and Paxful. For most of that time I've been the one person covering social, content, community, KOLs and PR at once. These are the automations I built so a small team can run every channel without dropping any of them.
 
-There are twelve n8n workflows here, one for each part of the funnel: research, planning, content, social, localization, community, KOLs, PR, lifecycle email, paid, SEO and reporting. The AI steps run on the Claude API, and plain code checks the output before anything reaches a person.
+There are fourteen n8n workflows here, covering every part of the funnel: research, AI visibility, planning, content, personal brand, social, localization, community, KOLs, PR, lifecycle email, paid, SEO and reporting. The AI steps run on the Claude API, and plain code checks the output before anything reaches a person.
 
 ## The funnel
 
@@ -12,12 +12,14 @@ flowchart LR
     W01[01 Narrative radar]
     W02[02 Campaign brief]
     W12[12 Weekly report]
+    W14[14 AI visibility]
   end
   subgraph AWARE[Awareness]
     W04[04 Content calendar]
     W07[07 KOL scorecard]
     W08[08 PR kit]
     W11[11 SEO brief]
+    W13[13 Personal brand]
   end
   subgraph CONSIDER[Consideration]
     W03[03 Brand voice writer]
@@ -50,6 +52,23 @@ flowchart LR
 | 10 | Paid media | [Ad fatigue watchdog and copy refresh](workflows/10-ad-fatigue-watchdog) | Every day 8am | Spots ads with falling click rate or rising cost per conversion and writes three fresh variants for each one. |
 | 11 | SEO and content strategy | [SEO content brief builder](workflows/11-seo-content-brief-builder) | Form | A keyword in, a writer-ready SEO brief out, built from real Google autocomplete searches and a competitor's headings. |
 | 12 | Analytics and reporting | [Weekly marketing report](workflows/12-weekly-marketing-report) | Every Monday 8am | Week-over-week change for every channel and metric, written up as a report with wins, concerns and next steps. |
+| 13 | Content creation | [Personal brand voice engine](workflows/13-personal-brand-voice-engine) | Form | A leader's voice note, transcript or rough idea becomes LinkedIn, X and Instagram posts in their own voice, scored for voice match and checked for compliance. |
+| 14 | Research and insights | [AI visibility tracker](workflows/14-ai-visibility-tracker) | Every Monday 9am | Asks Claude, Perplexity and OpenAI the questions your clients ask, then tracks how often your brand and founder get recommended, which competitors show up instead and which sites get cited. |
+
+## Browse by marketing area
+
+- **Research and AI visibility:** [01 Narrative radar](workflows/01-narrative-radar), [14 AI visibility tracker](workflows/14-ai-visibility-tracker)
+- **Campaigns and strategy:** [02 Campaign brief generator](workflows/02-campaign-brief-generator)
+- **Content and personal brand:** [03 Brand voice writer](workflows/03-brand-voice-writer), [13 Personal brand voice engine](workflows/13-personal-brand-voice-engine)
+- **Social media:** [04 Multi-account content calendar](workflows/04-multi-account-content-calendar)
+- **Localization:** [05 Localization with back-translation QA](workflows/05-localization-back-translation-qa)
+- **Community:** [06 Community triage and reply assistant](workflows/06-community-triage)
+- **KOLs and influencers:** [07 KOL performance scorecard](workflows/07-kol-performance-scorecard)
+- **PR and media:** [08 PR kit and media pitches](workflows/08-pr-kit-media-pitches)
+- **Email and CRM:** [09 Lead to personalized welcome email](workflows/09-lead-to-welcome-email)
+- **Paid media:** [10 Ad fatigue watchdog and copy refresh](workflows/10-ad-fatigue-watchdog)
+- **SEO:** [11 SEO content brief builder](workflows/11-seo-content-brief-builder)
+- **Analytics and reporting:** [12 Weekly marketing report](workflows/12-weekly-marketing-report)
 
 ## How I build them
 
@@ -67,12 +86,12 @@ flowchart LR
 
 ## Built with
 
-n8n, Claude API, Google Sheets, Gmail, Slack, Discord, RSS, Google autocomplete and JavaScript.
+n8n, Claude API (including web search), Perplexity API, OpenAI API, Google Sheets, Gmail, Slack, Discord, RSS, Google autocomplete and JavaScript.
 
 ## Contact
 
-- LinkedIn: [your LinkedIn URL]
-- X: [your X handle]
-- Email: [your email]
+- LinkedIn: [linkedin.com/in/erika-estrada-2a907615b](https://www.linkedin.com/in/erika-estrada-2a907615b/)
+- X: [@erikaestrdxx](https://x.com/erikaestrdxx)
+- Email: [erikaangelaestrada@gmail.com](mailto:erikaangelaestrada@gmail.com)
 
 MIT licensed. Use them, adapt them and tell me what you build.
