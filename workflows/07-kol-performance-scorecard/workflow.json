@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 07 KOL performance scorecard\nEvery Monday it reads your KOL tracker, works out CPM, cost per engagement, engagement rate, click rate and cost per signup for each post, scores each KOL against your targets and sorts them into Keep and scale, Renegotiate or Drop. Claude adds a short summary with where to move budget.\n\nSample KOL rows are pinned to **Read KOL tracker**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your targets, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KOL tracker` template and add a `KOL scorecard` tab.",
+        "content": "## 07 KOL performance scorecard\nEvery Monday it reads your KOL tracker, works out CPM, cost per engagement, engagement rate, click rate and cost per signup for each post, scores each KOL against your targets and sorts them into Keep and scale, Renegotiate or Drop. The AI adds a short summary with where to move budget.\n\nSample KOL rows are pinned to **Read KOL tracker**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: set your targets, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `KOL tracker` template and add a `KOL scorecard` tab.",
         "height": 400,
         "width": 560,
         "color": 5
@@ -53,7 +53,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    currency: 'USD',\n\n    // What good looks like. Scores are measured against these.\n    targets: {\n      max_cpm: 15,              // cost per 1,000 impressions\n      max_cost_per_engagement: 0.4,\n      max_cost_per_signup: 20,\n      min_engagement_rate: 0.02, // 2%\n      min_click_rate: 0.005,     // 0.5%\n    },\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    currency: 'USD',\n\n    // What good looks like. Scores are measured against these.\n    targets: {\n      max_cpm: 15,              // cost per 1,000 impressions\n      max_cost_per_engagement: 0.4,\n      max_cost_per_signup: 20,\n      min_engagement_rate: 0.02, // 2%\n      min_click_rate: 0.005,     // 0.5%\n    },\n  },\n}];\n"
       },
       "id": "30052a67-d909-a10f-fcf9-ff268595452e",
       "name": "Settings",
@@ -137,7 +137,7 @@
         }
       },
       "id": "52aac99f-f39d-f86b-198a-7be50c55ed94",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -151,7 +151,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build summary request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build summary request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "fcc6c150-6ac6-cf52-95df-00d85ba79c31",
       "name": "Read AI reply",
@@ -289,14 +289,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {

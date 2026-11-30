@@ -18,7 +18,7 @@ flowchart LR
   n3["Read KOL tracker"]
   n4["Score each KOL"]
   n5["Build summary request"]
-  n6{{"Ask Claude"}}
+  n6{{"Ask AI"}}
   n7["Read AI reply"]
   n8["Format scorecard"]
   n9["Send to Slack or Discord"]
