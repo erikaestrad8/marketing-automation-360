@@ -1,0 +1,8 @@
+kol_handle,platform,campaign,post_url,post_date,fee_usd,impressions,engagements,link_clicks,signups,region
+@kol_alpha,X,Card launch,https://x.com/kol_alpha/status/1,2026-11-18,1500,210000,6400,2100,160,Philippines
+@kol_bravo,X,Card launch,https://x.com/kol_bravo/status/2,2026-11-18,3000,95000,1100,380,21,Global
+@kol_charlie,YouTube,Card launch,https://youtube.com/watch?v=3,2026-11-19,4000,150000,9800,3300,290,Japan
+@kol_delta,Telegram,Card launch,https://t.me/kol_delta/4,2026-11-19,800,40000,700,900,75,Vietnam
+@kol_echo,X,Wallet update,https://x.com/kol_echo/status/5,2026-11-20,2500,60000,450,120,4,Global
+@kol_foxtrot,TikTok,Wallet update,https://tiktok.com/@kol_foxtrot/video/6,2026-11-21,1200,320000,15200,1400,88,Philippines
+@kol_golf,X,Wallet update,https://x.com/kol_golf/status/7,2026-11-22,900,,,,,Korea

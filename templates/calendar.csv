@@ -1,0 +1,6 @@
+row_id,date,account,pillar,brief,link,status,draft,alt_version,drafted_at,notes
+c-001,2026-11-28,Corporate,Industry view,Our take on why self-custody matters more after this year's exchange failures. Link to our blog.,https://example.com/blog/self-custody,Brief,,,,
+c-002,2026-11-28,Wallet app,How-to,"Tip: how to back up your recovery phrase safely. Paper, not screenshots. Never share it.",https://example.com/help/backup,Brief,,,,
+c-003,2026-11-28,Card product,Everyday use,Holiday travel: the card works in 40+ currencies with no foreign transaction fee.,https://example.com/card,Brief,,,,
+c-004,2026-11-28,Company LinkedIn,Team,"Welcome our new Head of Partnerships, Maria Santos, who joins from a regional payments company.",,Brief,,,,
+c-005,2026-11-27,Wallet app,Product update,Version 4.2 adds address book labels.,,Approved,"Already approved, skipped",,2026-11-26,
