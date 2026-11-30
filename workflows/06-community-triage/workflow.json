@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 06 Community triage and reply assistant\nYour Telegram or Discord bot (or any tool) sends each new community message to this webhook. Claude sorts it, scores urgency and drafts a reply from your FAQ. Safety rules catch recovery phrase and scam patterns. Anything risky or urgent pings the mod team.\n\nA sample message is pinned to **Incoming message**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: paste your FAQ, links, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Community log`.",
+        "content": "## 06 Community triage and reply assistant\nYour Telegram or Discord bot (or any tool) sends each new community message to this webhook. The AI sorts it, scores urgency and drafts a reply from your FAQ. Safety rules catch recovery phrase and scam patterns. Anything risky or urgent pings the mod team.\n\nA sample message is pinned to **Incoming message**, so you can test right away.\n\n**Set up**\n1. Open **Settings**: paste your FAQ, links, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Community log`.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    official_links: {\n      help_center: 'https://help.example.com',\n      status_page: 'https://status.example.com',\n      official_announcements: 'https://t.me/yourbrand_announcements',\n    },\n\n    // Paste your real FAQ. The AI only answers from this.\n    faq: [\n      { q: 'Will support ever DM me?', a: 'No. Our team never DMs first and never asks for your recovery phrase, private key or passwords.' },\n      { q: 'I lost my recovery phrase. Can you restore my wallet?', a: 'No one can. The wallet is self-custody, so only the recovery phrase can restore it. Check any backups you made.' },\n      { q: 'My transaction is pending.', a: 'Most transactions confirm within a few minutes. Check the status page. If it is pending for more than an hour, open a ticket in the help center.' },\n      { q: 'Which countries is the card available in?', a: 'See the availability list in the help center. We announce new regions in the announcements channel first.' },\n      { q: 'Is there an airdrop or token?', a: 'Anything official is posted in the announcements channel. Ignore DMs and links claiming otherwise.' },\n    ],\n\n    reply_style: 'Friendly, short and calm. Two to four sentences. Link to the help center when useful.',\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    official_links: {\n      help_center: 'https://help.example.com',\n      status_page: 'https://status.example.com',\n      official_announcements: 'https://t.me/yourbrand_announcements',\n    },\n\n    // Paste your real FAQ. The AI only answers from this.\n    faq: [\n      { q: 'Will support ever DM me?', a: 'No. Our team never DMs first and never asks for your recovery phrase, private key or passwords.' },\n      { q: 'I lost my recovery phrase. Can you restore my wallet?', a: 'No one can. The wallet is self-custody, so only the recovery phrase can restore it. Check any backups you made.' },\n      { q: 'My transaction is pending.', a: 'Most transactions confirm within a few minutes. Check the status page. If it is pending for more than an hour, open a ticket in the help center.' },\n      { q: 'Which countries is the card available in?', a: 'See the availability list in the help center. We announce new regions in the announcements channel first.' },\n      { q: 'Is there an airdrop or token?', a: 'Anything official is posted in the announcements channel. Ignore DMs and links claiming otherwise.' },\n    ],\n\n    reply_style: 'Friendly, short and calm. Two to four sentences. Link to the help center when useful.',\n  },\n}];\n"
       },
       "id": "137ab2ed-912f-bc40-0336-4842d7c59f65",
       "name": "Settings",
@@ -83,7 +83,7 @@
         }
       },
       "id": "ac30d2bf-ab0e-2bf0-21e8-584dbe4e6ca9",
-      "name": "Ask Claude",
+      "name": "Ask AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -97,7 +97,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
       },
       "id": "dfe441ee-8a00-1215-1517-faa9c45bcd46",
       "name": "Read AI reply",
@@ -273,14 +273,14 @@
       "main": [
         [
           {
-            "node": "Ask Claude",
+            "node": "Ask AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask Claude": {
+    "Ask AI": {
       "main": [
         [
           {
