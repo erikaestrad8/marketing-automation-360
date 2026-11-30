@@ -1,0 +1,339 @@
+{
+  "name": "02 Campaign brief generator",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 02 Campaign brief generator\nFill in a short form and get a full-funnel (360) campaign brief back: objective, KPIs, audience insight, key message, channel plan, timeline and budget split.\n\n**Set up**\n1. Open **Settings**: add your brand details, webhook URL and sheet URL.\n2. On **Ask Claude**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Briefs`.\n4. Open the form URL from **Campaign brief form** and submit a test brief.",
+        "height": 320,
+        "width": 560,
+        "color": 5
+      },
+      "id": "ce1da9a8-ce46-d8d5-0620-7a6b75112d67",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Campaign brief",
+        "formDescription": "Answer what you can. The brief will land in your Slack or Discord channel in about a minute.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Brand or product",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Campaign goal",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Awareness"
+                  },
+                  {
+                    "option": "Acquisition"
+                  },
+                  {
+                    "option": "Activation"
+                  },
+                  {
+                    "option": "Retention"
+                  },
+                  {
+                    "option": "Product launch"
+                  },
+                  {
+                    "option": "Reputation"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What are we promoting",
+              "fieldType": "textarea",
+              "placeholder": "The launch, feature, event or offer, and why it matters",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target audience",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Markets",
+              "placeholder": "e.g. Philippines, Japan, global"
+            },
+            {
+              "fieldLabel": "Budget",
+              "placeholder": "e.g. USD 20,000 or no paid budget"
+            },
+            {
+              "fieldLabel": "Timeline",
+              "placeholder": "e.g. 6 weeks starting 1 March"
+            },
+            {
+              "fieldLabel": "Constraints or must-haves",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9f5a508d-27fd-5b37-3dff-ae6a1e8224ab",
+      "name": "Campaign brief form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "fb608915-5a17-b1d1-b043-5815f123e450"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic Claude). Add your API key as a Header Auth credential on the \"Ask Claude\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_voice: 'Clear, confident and friendly. Explains things simply. No hype.',\n    channels_available: [\n      'X', 'LinkedIn', 'Telegram', 'Discord', 'YouTube', 'TikTok', 'Instagram', 'Email',\n      'Paid social', 'Search ads', 'SEO', 'KOLs and creators', 'PR', 'Events', 'Partnerships',\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "0fe44398-c461-2102-86d3-67021b220ae7",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Campaign brief form').first().json;\n\nconst system = `You are a senior marketing strategist. You write full-funnel (360) campaign briefs that a small team can execute.\nRules:\n- Cover the whole funnel: awareness, consideration, conversion and retention.\n- Only pick channels from this list: ${s.channels_available.join(', ')}.\n- Use only the facts given. When something is missing, make a sensible assumption and list it under \"assumptions\".\n- KPIs must be specific and measurable, with a target and how it is tracked.\n- Brand voice: ${s.brand_voice}\n- ${s.house_rules.join('\\n- ')}\n- Reply with JSON only.`;\n\nconst user = `Brand or product: ${f['Brand or product']}\nCampaign goal: ${f['Campaign goal']}\nWhat we are promoting: ${f['What are we promoting']}\nTarget audience: ${f['Target audience'] || 'Not given'}\nMarkets: ${f['Markets'] || 'Not given'}\nBudget: ${f['Budget'] || 'Not given'}\nTimeline: ${f['Timeline'] || 'Not given'}\nConstraints or must-haves: ${f['Constraints or must-haves'] || 'None'}\n\nReturn this JSON:\n{\n  \"campaign_name\": \"\",\n  \"one_line_summary\": \"\",\n  \"objective\": \"\",\n  \"kpis\": [{ \"kpi\": \"\", \"target\": \"\", \"how_measured\": \"\" }],\n  \"audience\": { \"primary\": \"\", \"secondary\": \"\", \"insight\": \"the tension or need we are speaking to\" },\n  \"key_message\": \"\",\n  \"proof_points\": [\"\"],\n  \"channel_plan\": [{ \"channel\": \"\", \"funnel_stage\": \"awareness, consideration, conversion or retention\", \"role\": \"\", \"tactics\": [\"\"], \"cadence\": \"\", \"kpi\": \"\" }],\n  \"content_pillars\": [{ \"pillar\": \"\", \"example_post\": \"\" }],\n  \"timeline\": [{ \"phase\": \"\", \"when\": \"\", \"activities\": [\"\"] }],\n  \"budget_split\": [{ \"area\": \"\", \"percent\": 0, \"note\": \"\" }],\n  \"risks_and_mitigations\": [{ \"risk\": \"\", \"mitigation\": \"\" }],\n  \"assumptions\": [\"\"],\n  \"open_questions\": [\"\"]\n}`;\n\nreturn [{\n  json: {\n    context: {\n      submitted_at: new Date().toISOString(),\n      brand: f['Brand or product'],\n      goal: f['Campaign goal'],\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 5000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+      },
+      "id": "ed071835-e6d8-3724-2874-83b8ef876da4",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.llm_request) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a748a998-e5ce-fc01-f731-23ecc264e052",
+      "name": "Ask Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn Claude's reply into fields we can use in the next steps\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the original inputs next to the AI output\nconst context = $('Build request').item.json.context || {};\nreturn { json: { ...context, ...parseJson(text) } };\n"
+      },
+      "id": "9f326de7-a828-0fe6-df2f-16e67af257a6",
+      "name": "Read AI reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nif (r.parse_error) {\n  return { json: { submitted_at: r.submitted_at, brand: r.brand, goal: r.goal, campaign_name: 'Could not read AI reply', summary: '', brief_markdown: r.raw_reply } };\n}\n\nconst bullets = (arr, fn) => (arr || []).map((x) => '- ' + fn(x)).join('\\n');\nconst md = [\n  `# ${r.campaign_name}`,\n  r.one_line_summary,\n  '',\n  `## Objective\\n${r.objective}`,\n  `## KPIs\\n${bullets(r.kpis, (k) => `${k.kpi}: ${k.target} (${k.how_measured})`)}`,\n  `## Audience\\nPrimary: ${r.audience?.primary}\\nSecondary: ${r.audience?.secondary}\\nInsight: ${r.audience?.insight}`,\n  `## Key message\\n${r.key_message}`,\n  `## Proof points\\n${bullets(r.proof_points, (x) => x)}`,\n  `## Channel plan\\n${bullets(r.channel_plan, (c) => `${c.channel} [${c.funnel_stage}]: ${c.role}. ${(c.tactics || []).join('; ')}. Cadence: ${c.cadence}. KPI: ${c.kpi}`)}`,\n  `## Content pillars\\n${bullets(r.content_pillars, (c) => `${c.pillar}. Example: ${c.example_post}`)}`,\n  `## Timeline\\n${bullets(r.timeline, (t) => `${t.phase} (${t.when}): ${(t.activities || []).join('; ')}`)}`,\n  `## Budget split\\n${bullets(r.budget_split, (b) => `${b.area}: ${b.percent}% ${b.note ? '(' + b.note + ')' : ''}`)}`,\n  `## Risks\\n${bullets(r.risks_and_mitigations, (x) => `${x.risk}. Plan: ${x.mitigation}`)}`,\n  `## Assumptions\\n${bullets(r.assumptions, (x) => x)}`,\n  `## Open questions\\n${bullets(r.open_questions, (x) => x)}`,\n].join('\\n\\n');\n\nreturn {\n  json: {\n    submitted_at: r.submitted_at,\n    brand: r.brand,\n    goal: r.goal,\n    campaign_name: r.campaign_name,\n    summary: r.one_line_summary,\n    brief_markdown: md,\n  },\n};\n"
+      },
+      "id": "cde9a243-5283-65f6-3718-f3340608b372",
+      "name": "Render brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nreturn toMessages(`${bold('New campaign brief: ' + r.campaign_name)}\\n\\n${r.brief_markdown}`);\n"
+      },
+      "id": "ae35522f-4fe2-d2da-205a-b2d46afd979c",
+      "name": "Format message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "e9f90bf1-383c-b26e-021e-b4b39e316098",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        278.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Briefs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "640dfb17-1393-9b2a-98f8-71ac1cae8624",
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        482.0
+      ]
+    }
+  ],
+  "connections": {
+    "Campaign brief form": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Ask Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Claude": {
+      "main": [
+        [
+          {
+            "node": "Read AI reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI reply": {
+      "main": [
+        [
+          {
+            "node": "Render brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render brief": {
+      "main": [
+        [
+          {
+            "node": "Format message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format message": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
