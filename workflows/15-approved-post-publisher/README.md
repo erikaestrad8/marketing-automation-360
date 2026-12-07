@@ -12,62 +12,62 @@ My drafting workflows stop at "Needs review" on purpose. A person approves anyth
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every 15 minutes"])
-  n2["Settings"]
-  n3["Read calendar"]
-  n4["Read personal brand drafts"]
-  n5["Pick approved posts"]
-  n6{"Dry run?"}
-  n7["Collect posts"]
-  n8{"Any X posts?"}
-  n9["Split X posts"]
-  n10{{"Post to X"}}
-  n11["Read X results"]
-  n12["Add X results"]
-  n13{"Any LinkedIn posts?"}
-  n14["Split LinkedIn posts"]
-  n15{{"Post to LinkedIn"}}
-  n16["Read LinkedIn results"]
-  n17["Add LinkedIn results"]
-  n18["Record results"]
-  n19["Calendar updates"]
-  n20["Update calendar"]
-  n21["Personal brand updates"]
-  n22["Update personal brand drafts"]
-  n23["Post log rows"]
-  n24["Add to post log"]
-  n25["Format digest"]
-  n26["Send to Slack or Discord"]
-  n0 --> n2
+  n0(["Every 15 minutes"])
+  n1["Settings"]
+  n2["Read calendar"]
+  n3["Read personal brand drafts"]
+  n4["Pick approved posts"]
+  n5{"Dry run?"}
+  n6["Collect posts"]
+  n7{"Any X posts?"}
+  n8["Split X posts"]
+  n9{{"Post to X"}}
+  n10["Read X results"]
+  n11["Add X results"]
+  n12{"Any LinkedIn posts?"}
+  n13["Split LinkedIn posts"]
+  n14{{"Post to LinkedIn"}}
+  n15["Read LinkedIn results"]
+  n16["Add LinkedIn results"]
+  n17["Record results"]
+  n18["Calendar updates"]
+  n19["Update calendar"]
+  n20["Personal brand updates"]
+  n21["Update personal brand drafts"]
+  n22["Post log rows"]
+  n23["Add to post log"]
+  n24["Format digest"]
+  n25["Send to Slack or Discord"]
+  n26["Shared settings"]
+  n0 --> n26
   n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
-  n5 --> n6
-  n6 -- yes --> n25
-  n6 -- no --> n7
-  n7 --> n8
-  n8 -- yes --> n9
-  n8 -- no --> n13
+  n5 -- yes --> n24
+  n5 -- no --> n6
+  n6 --> n7
+  n7 -- yes --> n8
+  n7 -- no --> n12
+  n8 --> n9
   n9 --> n10
   n10 --> n11
   n11 --> n12
-  n12 --> n13
-  n13 -- yes --> n14
-  n13 -- no --> n18
+  n12 -- yes --> n13
+  n12 -- no --> n17
+  n13 --> n14
   n14 --> n15
   n15 --> n16
   n16 --> n17
+  n17 --> n24
   n17 --> n18
-  n18 --> n25
+  n17 --> n20
+  n17 --> n22
+  n22 --> n23
   n18 --> n19
-  n18 --> n21
-  n18 --> n23
-  n23 --> n24
-  n19 --> n20
-  n21 --> n22
-  n25 --> n26
+  n20 --> n21
+  n24 --> n25
+  n26 --> n1
 ```
 
 1. Every 15 minutes it reads the Calendar tab (from workflow 04) and the Personal brand drafts tab (from workflow 13).
@@ -93,7 +93,7 @@ A failed post is recorded instead of stopping the run. To try again, fix the dra
   - `Calendar` (input and output): [calendar.csv](../../templates/calendar.csv)
   - `Personal brand drafts` (input and output): [personal-brand-drafts.csv](../../templates/personal-brand-drafts.csv)
   - `Post log` (output): [post-log.csv](../../templates/post-log.csv)
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 Sample rows are pinned to both sheet nodes, and dry run is on, so **Test workflow** runs on the first click without posting anything.
 
@@ -104,9 +104,10 @@ All settings live in the **Settings** node at the start:
 - `calendar.accounts`: Calendar account names and the platform each one posts to (`x` or `linkedin`). They match workflow 04's accounts, so briefs from workflow 01 flow all the way through.
 - `personal_brand.leaders`: the leaders whose X and LinkedIn accounts are connected
 - `approved_status`, `max_posts_per_run` and `x_max_chars`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
 
 On **Post to LinkedIn**, choose your profile in the Person field once.
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Minutes from approval to live post
