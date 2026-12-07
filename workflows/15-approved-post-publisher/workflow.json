@@ -1,0 +1,987 @@
+{
+  "name": "15 Approved post publisher",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15 Approved post publisher\nEvery 15 minutes it checks the Calendar tab (workflow 04) and the Personal brand drafts tab (workflow 13) for rows you marked **Approved**, posts them to X and LinkedIn, and writes the status and link back to the sheet. Nothing goes out until you change a row to Approved.\n\nIt starts in **dry run**: it only reports what it would post. Set `dry_run` to false in **Settings** once a dry run looks right.\n\n**Set up**\n1. Open **Settings**: fill in the sheet URL and webhook URL, map your Calendar account names to `x` or `linkedin`, and list the leaders whose accounts are connected.\n2. On **Post to X**, pick your X OAuth2 credential.\n3. On **Post to LinkedIn**, pick your LinkedIn credential, then choose your profile in **Person**.\n4. Pick your Google credential on the five sheet nodes. Add a tab called `Post log`.\n5. Click **Test workflow**. Sample rows are pinned, and dry run is on, so nothing is posted.",
+        "height": 520,
+        "width": 700,
+        "color": 5
+      },
+      "id": "75cecc9f-f7a6-45f1-a105-fc0108f373e6",
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "8949dd8b-b609-4fdc-99a3-2449731a332a",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "6cc27fb9-9e24-488f-8122-e1afd15b268d",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Safety switch. While this is true the workflow only reports what it would post and changes nothing.\n    // Set it to false once your X and LinkedIn credentials are connected and you have checked a dry run.\n    dry_run: true,\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Only rows whose status is exactly this (case does not matter) get posted\n    approved_status: 'Approved',\n\n    // Most posts sent in one run. Anything over this waits for the next run.\n    max_posts_per_run: 5,\n\n    // X counts every character, so longer posts are held back instead of cut off\n    x_max_chars: 280,\n\n    // Calendar tab (from workflow 04). Map each account name in the Calendar to the platform it posts to.\n    // Only accounts listed here are posted, and they post through the X and LinkedIn accounts connected in n8n.\n    calendar: {\n      enabled: true,\n      accounts: {\n        'Corporate': 'x', // the account names from workflow 04's Settings\n        'Company LinkedIn': 'linkedin',\n      },\n    },\n\n    // Personal brand drafts tab (from workflow 13). Only rows for these leaders are posted,\n    // because the connected X and LinkedIn accounts belong to one person.\n    personal_brand: {\n      enabled: true,\n      leaders: ['Sample Leader'],\n    },\n  },\n}];\n"
+      },
+      "id": "67d55f98-5064-4f43-bab4-bb727a5f5dea",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calendar",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d1573ac6-4e7b-4bd9-a152-eea8cdc281fb",
+      "name": "Read calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        580
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Personal brand drafts",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "78f90467-6b42-4f95-ac00-e4f9b0f49a37",
+      "name": "Read personal brand drafts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        580
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find approved rows that are ready to post. Plain JavaScript, no AI.\nconst s = $('Settings').first().json;\nconst approved = String(s.approved_status || 'Approved').trim().toLowerCase();\nconst platformOf = (v) => {\n  const p = String(v || '').trim().toLowerCase();\n  if (p === 'x' || p === 'twitter') return 'x';\n  if (p === 'linkedin') return 'linkedin';\n  return p;\n};\nconst label = { x: 'X', linkedin: 'LinkedIn' };\n\nconst candidates = [];\n\n// Calendar rows from workflow 04: the account decides the platform\nif (s.calendar && s.calendar.enabled) {\n  const accounts = {};\n  Object.entries(s.calendar.accounts || {}).forEach(([name, platform]) => { accounts[name.trim().toLowerCase()] = platformOf(platform); });\n  $('Read calendar').all().map((i) => i.json).forEach((r) => {\n    if (String(r.status || '').trim().toLowerCase() !== approved) return;\n    const platform = accounts[String(r.account || '').trim().toLowerCase()];\n    if (!platform) return; // not one of your connected accounts\n    candidates.push({\n      source_tab: 'Calendar',\n      row_id: String(r.row_id || '').trim(),\n      platform,\n      who: r.account,\n      text: String(r.draft || '').trim(),\n      original_notes: String(r.notes || ''),\n      date: String(r.date || ''),\n    });\n  });\n}\n\n// Personal brand drafts from workflow 13: only for the leaders whose accounts are connected\nif (s.personal_brand && s.personal_brand.enabled) {\n  const leaders = (s.personal_brand.leaders || []).map((l) => l.trim().toLowerCase());\n  $('Read personal brand drafts').all().map((i) => i.json).forEach((r) => {\n    if (String(r.status || '').trim().toLowerCase() !== approved) return;\n    if (!leaders.includes(String(r.leader || '').trim().toLowerCase())) return;\n    candidates.push({\n      source_tab: 'Personal brand drafts',\n      row_id: String(r.row_id || '').trim(),\n      platform: platformOf(r.platform),\n      platform_name: String(r.platform || '').trim(),\n      who: r.leader,\n      text: String(r.draft || '').trim(),\n      original_notes: '',\n      date: String(r.submitted_at || ''),\n    });\n  });\n}\n\n// Checks before anything goes out. A blocked post is reported and its status explains why.\ncandidates.forEach((c) => {\n  c.platform_label = label[c.platform] || c.platform_name || c.platform;\n  if (!c.row_id) c.blocked = 'the row has no row_id, so its status cannot be updated';\n  else if (!label[c.platform]) c.blocked = `${c.platform_label || 'this platform'} is not connected, so post it manually`;\n  else if (!c.text) c.blocked = 'the draft is empty';\n  else if (/\\[NEEDS INPUT/i.test(c.text)) c.blocked = 'the draft still has [NEEDS INPUT] gaps to fill';\n  else if (c.platform === 'x' && c.text.length > (s.x_max_chars || 280)) c.blocked = `too long for X (${c.text.length} characters, limit ${s.x_max_chars || 280})`;\n  else c.blocked = '';\n});\n\n// Respect the per-run limit. Posts over the limit stay Approved and go out next run.\nlet ready = 0;\nconst picked = candidates.filter((c) => {\n  if (c.blocked) return true;\n  ready += 1;\n  return ready <= (s.max_posts_per_run || 5);\n});\n\nreturn picked.map((c) => ({ json: c }));\n"
+      },
+      "id": "458d06de-cee5-4844-86a5-844a77184d48",
+      "name": "Pick approved posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "7f2cd5dd-ca6c-4181-8cb5-cdb8a0bfbabb",
+              "leftValue": "={{ $('Settings').first().json.dry_run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4d73aed1-819f-4e20-a231-cee2718c2324",
+      "name": "Dry run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bundle every picked post into one item, so each platform switch below runs once\nreturn [{ json: { posts: $input.all().map((i) => i.json), results: [] } }];\n"
+      },
+      "id": "3ae147a1-0409-4022-b478-7ee13991b9a9",
+      "name": "Collect posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "4a20e88d-c0eb-45c5-9f64-2ab9d0388275",
+              "leftValue": "={{ $json.posts.some(p => p.platform === 'x' && !p.blocked) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fbf21f45-492b-402b-a00c-3e21e488d684",
+      "name": "Any X posts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per X post that passed every check\nreturn $input.first().json.posts\n  .filter((p) => p.platform === 'x' && !p.blocked)\n  .map((p) => ({ json: p, pairedItem: { item: 0 } }));\n"
+      },
+      "id": "575d94c4-19e2-4aac-8909-11aeb4c2e9ad",
+      "name": "Split X posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "tweet",
+        "operation": "create",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "id": "02a222f9-7c3d-4c1b-b1f5-4db535fc2db1",
+      "name": "Post to X",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        980
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the X reply into a result: the link to the live post, or the error\nconst post = $('Split X posts').item.json;\nconst r = $json;\nconst posted_at = new Date().toISOString();\n\nif (r.error) {\n  const message = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n  return { json: { ...post, ok: false, error: message.slice(0, 200), post_url: '', posted_at } };\n}\n\nlet post_url = '';\nif ('x' === 'x' && r.id) post_url = `https://x.com/i/web/status/${r.id}`;\nif ('x' === 'linkedin' && r.urn) post_url = `https://www.linkedin.com/feed/update/${r.urn}/`;\n\nreturn {\n  json: {\n    ...post,\n    ok: Boolean(post_url),\n    error: post_url ? '' : 'Posted, but no post ID came back. Check the account before posting again.',\n    post_url,\n    posted_at,\n  },\n};\n"
+      },
+      "id": "ffc3d823-a46e-41bd-b8fe-c97d5a71d25e",
+      "name": "Read X results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add these results to the bundle, so the next step sees every post in one item\nconst bundle = $('Any X posts?').first().json;\nreturn [{ json: { posts: bundle.posts, results: [...bundle.results, ...$input.all().map((i) => i.json)] } }];\n"
+      },
+      "id": "2b23a305-3b07-4ae6-a274-09119a8a771a",
+      "name": "Add X results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cdbc83d2-1acf-4f63-b412-fdd34d050016",
+              "leftValue": "={{ $json.posts.some(p => p.platform === 'linkedin' && !p.blocked) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0332f7ba-6ef9-4f47-9c36-edcc9865dc84",
+      "name": "Any LinkedIn posts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per LinkedIn post that passed every check\nreturn $input.first().json.posts\n  .filter((p) => p.platform === 'linkedin' && !p.blocked)\n  .map((p) => ({ json: p, pairedItem: { item: 0 } }));\n"
+      },
+      "id": "3c0f749e-f968-4bb1-b2e0-cb100a7992da",
+      "name": "Split LinkedIn posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "standard",
+        "resource": "post",
+        "operation": "create",
+        "postAs": "person",
+        "person": "",
+        "text": "={{ $json.text }}",
+        "shareMediaCategory": "NONE",
+        "additionalFields": {}
+      },
+      "id": "8e891263-95ff-4d20-a813-82317cdda6ec",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        980
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn the LinkedIn reply into a result: the link to the live post, or the error\nconst post = $('Split LinkedIn posts').item.json;\nconst r = $json;\nconst posted_at = new Date().toISOString();\n\nif (r.error) {\n  const message = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n  return { json: { ...post, ok: false, error: message.slice(0, 200), post_url: '', posted_at } };\n}\n\nlet post_url = '';\nif ('linkedin' === 'x' && r.id) post_url = `https://x.com/i/web/status/${r.id}`;\nif ('linkedin' === 'linkedin' && r.urn) post_url = `https://www.linkedin.com/feed/update/${r.urn}/`;\n\nreturn {\n  json: {\n    ...post,\n    ok: Boolean(post_url),\n    error: post_url ? '' : 'Posted, but no post ID came back. Check the account before posting again.',\n    post_url,\n    posted_at,\n  },\n};\n"
+      },
+      "id": "18603e2d-0ffa-420e-977c-2f142fa45dab",
+      "name": "Read LinkedIn results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add these results to the bundle, so the next step sees every post in one item\nconst bundle = $('Any LinkedIn posts?').first().json;\nreturn [{ json: { posts: bundle.posts, results: [...bundle.results, ...$input.all().map((i) => i.json)] } }];\n"
+      },
+      "id": "6aa12889-1bc3-400e-b73c-f8f38e51b2ce",
+      "name": "Add LinkedIn results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One result per picked post: posted, failed, or held back by a check\nconst { posts, results } = $input.first().json;\n\nreturn posts.map((p) => {\n  if (p.blocked) {\n    return { json: { ...p, ok: false, status: `Not posted: ${p.blocked}`, post_url: '', posted_at: '' } };\n  }\n  const r = results.find((x) => x.source_tab === p.source_tab && x.row_id === p.row_id);\n  if (!r) {\n    // Should not happen: the post was never sent. Leave it Approved so the next run tries again.\n    return { json: { ...p, ok: false, status: '', error: 'Not sent this run', post_url: '', posted_at: '' } };\n  }\n  return {\n    json: {\n      ...r,\n      status: r.ok ? 'Posted' : `Post failed: ${r.error}`,\n    },\n  };\n});\n"
+      },
+      "id": "063f4759-b4c1-4daf-aa18-335e994daafb",
+      "name": "Record results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only the Calendar columns we change, matched on row_id. The link to the live post goes in notes.\nreturn $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.source_tab === 'Calendar' && r.row_id && r.status)\n  .map((r) => {\n    const note = r.ok ? `Posted ${r.posted_at}: ${r.post_url}` : '';\n    return {\n      json: {\n        row_id: r.row_id,\n        status: r.status,\n        notes: note ? [r.original_notes, note].filter(Boolean).join(' | ') : r.original_notes,\n      },\n    };\n  });\n"
+      },
+      "id": "6dd0ce8c-9cfd-4330-9392-d15063518f40",
+      "name": "Calendar updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calendar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "b5107616-cfcc-4118-bd37-df1627522dca",
+      "name": "Update calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4560,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only the Personal brand drafts columns we change, matched on row_id\nreturn $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.source_tab === 'Personal brand drafts' && r.row_id && r.status)\n  .map((r) => ({ json: { row_id: r.row_id, status: r.status, post_url: r.post_url || '' } }));\n"
+      },
+      "id": "591a9c8c-82a8-40a7-be59-607a94b187b5",
+      "name": "Personal brand updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Personal brand drafts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "68ce7ff7-3db6-4591-94c8-469430c52764",
+      "name": "Update personal brand drafts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4560,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Post log row per live post, so workflow 16 can count posts by week\nreturn $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.ok)\n  .map((r) => ({\n    json: {\n      posted_at: r.posted_at,\n      platform: r.platform_label,\n      account: r.who,\n      source_tab: r.source_tab,\n      row_id: r.row_id,\n      post_url: r.post_url,\n    },\n  }));\n"
+      },
+      "id": "18c64f95-4135-494b-b6a7-72528b48f753",
+      "name": "Post log rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        1180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Post log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9cf19a2a-4164-4e31-9d95-00256b841135",
+      "name": "Add to post log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4560,
+        1180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst entries = $input.all().map((i) => i.json);\n// Results from a live run carry \"ok\". Items straight from the picker mean this is a dry run.\nconst live = entries.some((i) => 'ok' in i);\nconst preview = (t) => (t.length > 200 ? `${t.slice(0, 200)}...` : t);\nconst where = (i) => `${i.platform_label} (${i.who}, ${i.source_tab})`;\nconst lines = [];\n\nif (!live) {\n  const ready = entries.filter((i) => !i.blocked);\n  const held = entries.filter((i) => i.blocked);\n  lines.push(bold('Dry run: nothing was posted'));\n  lines.push(`${ready.length} approved post${ready.length === 1 ? '' : 's'} would go out. Set dry_run to false in Settings to post for real.`);\n  ready.forEach((i) => lines.push('', bold(`Would post to ${where(i)}`), preview(i.text)));\n  if (held.length) {\n    lines.push('', bold('Held back'));\n    held.forEach((i) => lines.push(`${where(i)}: ${i.blocked}`));\n  }\n} else {\n  const posted = entries.filter((i) => i.ok);\n  const failed = entries.filter((i) => !i.ok);\n  lines.push(bold(`Posted ${posted.length} of ${entries.length} approved posts`));\n  posted.forEach((i) => lines.push('', bold(`Posted to ${where(i)}`), i.post_url, preview(i.text)));\n  if (failed.length) {\n    lines.push('', bold('Not posted'));\n    failed.forEach((i) => lines.push(`${where(i)}: ${i.blocked || i.error || i.status}`));\n  }\n}\n\nreturn toMessages(lines.join('\\n'));\n"
+      },
+      "id": "4bfe1ef6-b902-4760-9a89-7c5e8b270cb8",
+      "name": "Format digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "b667ecf4-b7f4-4e54-b71c-9311d20cc420",
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4560,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read calendar": {
+      "main": [
+        [
+          {
+            "node": "Read personal brand drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read personal brand drafts": {
+      "main": [
+        [
+          {
+            "node": "Pick approved posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick approved posts": {
+      "main": [
+        [
+          {
+            "node": "Dry run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry run?": {
+      "main": [
+        [
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect posts": {
+      "main": [
+        [
+          {
+            "node": "Any X posts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any X posts?": {
+      "main": [
+        [
+          {
+            "node": "Split X posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Any LinkedIn posts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split X posts": {
+      "main": [
+        [
+          {
+            "node": "Post to X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to X": {
+      "main": [
+        [
+          {
+            "node": "Read X results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read X results": {
+      "main": [
+        [
+          {
+            "node": "Add X results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add X results": {
+      "main": [
+        [
+          {
+            "node": "Any LinkedIn posts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any LinkedIn posts?": {
+      "main": [
+        [
+          {
+            "node": "Split LinkedIn posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split LinkedIn posts": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Read LinkedIn results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read LinkedIn results": {
+      "main": [
+        [
+          {
+            "node": "Add LinkedIn results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add LinkedIn results": {
+      "main": [
+        [
+          {
+            "node": "Record results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record results": {
+      "main": [
+        [
+          {
+            "node": "Format digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Calendar updates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Personal brand updates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post log rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post log rows": {
+      "main": [
+        [
+          {
+            "node": "Add to post log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar updates": {
+      "main": [
+        [
+          {
+            "node": "Update calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personal brand updates": {
+      "main": [
+        [
+          {
+            "node": "Update personal brand drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format digest": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read calendar": [
+      {
+        "json": {
+          "row_id": "c-101",
+          "date": "2026-12-08",
+          "account": "Corporate",
+          "pillar": "Industry view",
+          "brief": "Why small teams should automate research first.",
+          "link": "",
+          "status": "Approved",
+          "draft": "Most small marketing teams automate posting first. I think research is the better place to start. Every Monday my team gets a brief on what moved in our market, before anyone opens X.",
+          "alt_version": "",
+          "drafted_at": "2026-12-07T16:00:00Z",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-102",
+          "date": "2026-12-08",
+          "account": "Company LinkedIn",
+          "pillar": "How I work",
+          "brief": "Human approval before anything goes out.",
+          "link": "",
+          "status": "approved",
+          "draft": "Every workflow I build has the same rule: a person approves anything that goes outside. AI drafts, code checks the rules, and I decide. It is slower by a few minutes and it has saved me from more than one awkward post.",
+          "alt_version": "",
+          "drafted_at": "2026-12-07T16:00:00Z",
+          "notes": "Reviewed by Erika"
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-103",
+          "date": "2026-12-09",
+          "account": "Corporate",
+          "pillar": "Industry view",
+          "brief": "Draft not reviewed yet.",
+          "link": "",
+          "status": "Needs review",
+          "draft": "This one has not been approved, so it must not be posted.",
+          "alt_version": "",
+          "drafted_at": "2026-12-07T16:00:00Z",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-104",
+          "date": "2026-12-08",
+          "account": "Card product",
+          "pillar": "Team",
+          "brief": "Company page post.",
+          "link": "",
+          "status": "Approved",
+          "draft": "This account is not connected to the publisher, so it must be skipped.",
+          "alt_version": "",
+          "drafted_at": "2026-12-07T16:00:00Z",
+          "notes": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "c-105",
+          "date": "2026-12-08",
+          "account": "Corporate",
+          "pillar": "How-to",
+          "brief": "A post that is too long for X.",
+          "link": "",
+          "status": "Approved",
+          "draft": "This sample draft is deliberately longer than X allows, so the publisher should hold it back and explain why in the status column instead of cutting it off halfway. A post that is cut off in the middle of a sentence looks careless, and it can change the meaning of what you meant to say, so it is better to stop and let a person shorten it.",
+          "alt_version": "",
+          "drafted_at": "2026-12-07T16:00:00Z",
+          "notes": ""
+        }
+      }
+    ],
+    "Read personal brand drafts": [
+      {
+        "json": {
+          "row_id": "pb-20261207090000-1-linkedin",
+          "submitted_at": "2026-12-07T09:00:00.000+08:00",
+          "leader": "Sample Leader",
+          "source_type": "Voice note transcript",
+          "idea": "1. A plan is a starting point, not a promise",
+          "hook": "Twenty minutes before service, the power went out.",
+          "source_quote": "the plan is a starting point, not a promise",
+          "platform": "LinkedIn",
+          "draft": "Twenty minutes before service, the power went out. We had candles in the van because we always pack them, and the first course went out by candlelight. Half the guests thought we planned it. I keep telling new planners the same thing: the plan is a starting point, not a promise.",
+          "voice_score": 9,
+          "voice_notes": "Sounds like the past posts.",
+          "rule_check": "Passed",
+          "status": "Approved",
+          "post_url": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "pb-20261207090000-1-x",
+          "submitted_at": "2026-12-07T09:00:00.000+08:00",
+          "leader": "Sample Leader",
+          "source_type": "Voice note transcript",
+          "idea": "1. A plan is a starting point, not a promise",
+          "hook": "Twenty minutes before service, the power went out.",
+          "source_quote": "the plan is a starting point, not a promise",
+          "platform": "X",
+          "draft": "We served dinner for [NEEDS INPUT: guest count] guests by candlelight last weekend. The plan is a starting point, not a promise.",
+          "voice_score": 8,
+          "voice_notes": "Fill the guest count.",
+          "rule_check": "Passed (has [NEEDS INPUT] to fill)",
+          "status": "Approved",
+          "post_url": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "pb-20261207090000-1-instagram",
+          "submitted_at": "2026-12-07T09:00:00.000+08:00",
+          "leader": "Sample Leader",
+          "source_type": "Voice note transcript",
+          "idea": "1. A plan is a starting point, not a promise",
+          "hook": "Candlelight, by necessity.",
+          "source_quote": "the plan is a starting point, not a promise",
+          "platform": "Instagram",
+          "draft": "Candlelight, by necessity. Half the guests thought we planned it.\n\nSuggested visual: candles on a long table at dusk",
+          "voice_score": 8,
+          "voice_notes": "",
+          "rule_check": "Passed",
+          "status": "Approved",
+          "post_url": ""
+        }
+      },
+      {
+        "json": {
+          "row_id": "pb-20261207090000-2-linkedin",
+          "submitted_at": "2026-12-07T09:00:00.000+08:00",
+          "leader": "Another Leader",
+          "source_type": "Rough idea",
+          "idea": "1. Someone else's post",
+          "hook": "",
+          "source_quote": "",
+          "platform": "LinkedIn",
+          "draft": "This belongs to a different leader, so it must never go out on the connected account.",
+          "voice_score": 9,
+          "voice_notes": "",
+          "rule_check": "Passed",
+          "status": "Approved",
+          "post_url": ""
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
