@@ -1,0 +1,727 @@
+{
+  "name": "16 KPI collector",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 16 KPI collector\nEvery Monday at 7am it counts last week's results from the other workflows' tabs and adds them to the `KPI log`, so workflow 12's 8am report covers every channel without anyone copying numbers.\n\nIt counts posts published (workflow 15), community messages (06), signups and hot leads (09), pitches (08), KOL spend and signups (07), ad spend and conversions (from the Ad performance tab that 10 reads) and the brand's AI mention rate (14). A tab with no rows is skipped, and nothing already in the KPI log for that week is added twice.\n\n**Set up**\n1. Open **Settings**: paste your sheet URL, set your time zone, and match `hot_lead_score` and `ai_visibility_brand` to workflows 09 and 14.\n2. Pick your Google credential on the nine sheet nodes.\n3. Click **Test workflow**. Sample rows are pinned and `week_start` is set to the sample week. Clear `week_start` before you turn it on.",
+        "height": 460,
+        "width": 660,
+        "color": 5
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -120
+      ],
+      "id": "c3a91c32-528c-4268-b6f6-3bb0f132795f"
+    },
+    {
+      "parameters": {},
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ],
+      "id": "1c0629cc-46ce-49d4-aec5-ea5a5f5e4655"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "name": "Every Monday 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        580
+      ],
+      "id": "78169f66-6f36-4fae-b963-5180f3416fa2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Used to work out which Monday to Sunday counts as last week\n    timezone: 'Australia/Sydney',\n\n    // Leave empty to count last week. Set a Monday (YYYY-MM-DD) to backfill one week.\n    // It is set to the sample week so Test workflow shows results; clear it before you turn the workflow on.\n    week_start: '2026-11-30',\n\n    // Match these to workflows 09 and 14\n    hot_lead_score: 70,\n    ai_visibility_brand: 'Larkspur Harbour Weddings',\n  },\n}];\n"
+      },
+      "id": "bd3a7b6e-c37a-416e-8681-6da34175bbd2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KPI log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "3c341853-98f2-4a1b-aeef-02e5c260aca7",
+      "name": "Read KPI log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Post log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "88e15ce4-40b6-4cb9-9405-d021093bd065",
+      "name": "Read post log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Community log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "022f3e41-f078-4745-b1b1-61203e2a3657",
+      "name": "Read community log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fa1e3a9b-4bf6-4c56-8937-464ff86a6722",
+      "name": "Read leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Pitches",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "82ea7f6b-c548-4d30-91c5-e5be356917ce",
+      "name": "Read pitches",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KOL scorecard",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "0cc07759-e682-4f79-b32b-020dfaab78c2",
+      "name": "Read KOL scorecard",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ad performance",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "ce6f6718-c469-4448-91d1-94f1d51fb731",
+      "name": "Read ad performance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI visibility log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d91011de-9081-4731-bf15-e7541d7e4883",
+      "name": "Read AI visibility log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Count last week's results from every tab and turn them into KPI log rows. Plain JavaScript, no AI.\nconst s = $('Settings').first().json;\nconst tz = s.timezone || 'UTC';\n\n// Google Sheets can turn dates into other formats, so bring every date back to YYYY-MM-DD in your time zone\nfunction day(v) {\n  const t = String(v === undefined || v === null ? '' : v).trim();\n  if (!t) return '';\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(t)) return t;\n  if (/^\\d+(\\.\\d+)?$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + Number(t) * 864e5).toISOString().slice(0, 10);\n  const parsed = Date.parse(t);\n  return isNaN(parsed) ? '' : new Date(parsed).toLocaleDateString('en-CA', { timeZone: tz });\n}\nconst addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);\n\n// The week to count: last Monday to Sunday, unless Settings names a week to backfill\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: tz });\nconst thisMonday = addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));\nconst week_start = s.week_start ? day(s.week_start) : addDays(thisMonday, -7);\nconst week_end = addDays(week_start, 6);\nconst inWeek = (v) => { const d = day(v); return d >= week_start && d <= week_end; };\n\nconst rowsOf = (node) => $(node).all().map((i) => i.json).filter((r) => Object.keys(r).length);\nconst num = (v) => { const n = Number(String(v === undefined ? '' : v).replace(/[^0-9.-]/g, '')); return isNaN(n) ? 0 : n; };\nconst yes = (v) => v === true || /^(yes|true|1)$/i.test(String(v).trim());\n\nconst out = [];\nconst put = (channel, metric, value) => out.push({ channel, metric, value: Math.round(value * 100) / 100 });\n\n// Each source counts only if its tab is in use (has any rows), so unused workflows do not report zeros\nconst posts = rowsOf('Read post log');\nif (posts.length) {\n  const week = posts.filter((r) => inWeek(r.posted_at));\n  ['X', 'LinkedIn'].forEach((p) => put(p, 'posts_published', week.filter((r) => String(r.platform) === p).length));\n}\n\nconst community = rowsOf('Read community log');\nif (community.length) {\n  const week = community.filter((r) => inWeek(r.received_at));\n  put('Community', 'messages', week.length);\n  put('Community', 'needs_human', week.filter((r) => yes(r.needs_human)).length);\n  put('Community', 'safety_flags', week.filter((r) => String(r.safety_flags || '').trim() && !/^none$/i.test(String(r.safety_flags).trim())).length);\n}\n\nconst leads = rowsOf('Read leads');\nif (leads.length) {\n  const week = leads.filter((r) => inWeek(r.submitted_at));\n  put('Email', 'signups', week.length);\n  put('Email', 'hot_leads', week.filter((r) => num(r.lead_score) >= (s.hot_lead_score || 70)).length);\n  if (week.length) put('Email', 'avg_lead_score', week.reduce((sum, r) => sum + num(r.lead_score), 0) / week.length);\n}\n\nconst pitches = rowsOf('Read pitches');\nif (pitches.length) put('PR', 'pitches_drafted', pitches.filter((r) => inWeek(r.submitted_at)).length);\n\nconst kols = rowsOf('Read KOL scorecard');\nif (kols.length) {\n  const week = kols.filter((r) => inWeek(r.week_of));\n  put('KOL', 'spend', week.reduce((sum, r) => sum + num(r.fee), 0));\n  put('KOL', 'signups', week.reduce((sum, r) => sum + num(r.signups), 0));\n}\n\nconst ads = rowsOf('Read ad performance');\nif (ads.length) {\n  const week = ads.filter((r) => inWeek(r.date));\n  const spend = week.reduce((sum, r) => sum + num(r.spend_usd), 0);\n  const conversions = week.reduce((sum, r) => sum + num(r.conversions), 0);\n  put('Paid', 'spend_usd', spend);\n  put('Paid', 'clicks', week.reduce((sum, r) => sum + num(r.clicks), 0));\n  put('Paid', 'conversions', conversions);\n  if (conversions) put('Paid', 'cost_per_conversion', spend / conversions);\n}\n\nconst visibility = rowsOf('Read AI visibility log');\nif (visibility.length && s.ai_visibility_brand) {\n  const week = visibility.filter((r) => inWeek(r.week_of) && String(r.entity) === s.ai_visibility_brand && /^(yes|no)$/i.test(String(r.mentioned).trim()));\n  if (week.length) put('AI visibility', 'brand_mention_rate_pct', (week.filter((r) => yes(r.mentioned)).length / week.length) * 100);\n}\n\n// Never log the same number twice: skip anything already in the KPI log for this week\nconst logged = new Set(rowsOf('Read KPI log').filter((r) => day(r.week_start) === week_start).map((r) => `${r.channel}|${r.metric}`));\nreturn out\n  .filter((r) => !logged.has(`${r.channel}|${r.metric}`))\n  .map((r) => ({ json: { week_start, channel: r.channel, metric: r.metric, value: r.value } }));\n"
+      },
+      "id": "f3af282d-89d5-40e0-9580-0849f71248d0",
+      "name": "Count last week",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "KPI log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "739bfd8d-70c5-4196-8efb-b1b79d6211dc",
+      "name": "Add to KPI log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read KPI log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read KPI log": {
+      "main": [
+        [
+          {
+            "node": "Read post log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read post log": {
+      "main": [
+        [
+          {
+            "node": "Read community log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read community log": {
+      "main": [
+        [
+          {
+            "node": "Read leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read leads": {
+      "main": [
+        [
+          {
+            "node": "Read pitches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pitches": {
+      "main": [
+        [
+          {
+            "node": "Read KOL scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read KOL scorecard": {
+      "main": [
+        [
+          {
+            "node": "Read ad performance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ad performance": {
+      "main": [
+        [
+          {
+            "node": "Read AI visibility log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 7am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI visibility log": {
+      "main": [
+        [
+          {
+            "node": "Count last week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count last week": {
+      "main": [
+        [
+          {
+            "node": "Add to KPI log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Read KPI log": [
+      {
+        "json": {
+          "week_start": "2026-11-23",
+          "channel": "X",
+          "metric": "posts_published",
+          "value": 4
+        }
+      },
+      {
+        "json": {
+          "week_start": "2026-11-30",
+          "channel": "Website",
+          "metric": "signups",
+          "value": 310
+        }
+      }
+    ],
+    "Read post log": [
+      {
+        "json": {
+          "posted_at": "2026-12-01T01:15:00.000Z",
+          "platform": "X",
+          "account": "Corporate",
+          "source_tab": "Calendar",
+          "row_id": "radar-2026-11-30-1",
+          "post_url": "https://x.com/i/web/status/1800000000000000101"
+        }
+      },
+      {
+        "json": {
+          "posted_at": "2026-12-02T01:15:00.000Z",
+          "platform": "X",
+          "account": "Corporate",
+          "source_tab": "Calendar",
+          "row_id": "radar-2026-11-30-2",
+          "post_url": "https://x.com/i/web/status/1800000000000000102"
+        }
+      },
+      {
+        "json": {
+          "posted_at": "2026-12-03T02:00:00.000Z",
+          "platform": "LinkedIn",
+          "account": "Sample Leader",
+          "source_tab": "Personal brand drafts",
+          "row_id": "pb-20261202090000-1-linkedin",
+          "post_url": "https://www.linkedin.com/feed/update/urn:li:share:7000000000000000101/"
+        }
+      },
+      {
+        "json": {
+          "posted_at": "2026-11-26T02:00:00.000Z",
+          "platform": "X",
+          "account": "Corporate",
+          "source_tab": "Calendar",
+          "row_id": "c-090",
+          "post_url": "https://x.com/i/web/status/1800000000000000090"
+        }
+      }
+    ],
+    "Read community log": [
+      {
+        "json": {
+          "received_at": "2026-12-01T03:00:00.000Z",
+          "platform": "Discord",
+          "username": "sam",
+          "channel": "support",
+          "message": "Where is my order?",
+          "category": "Support",
+          "urgency": "Normal",
+          "sentiment": "Neutral",
+          "needs_human": "No",
+          "suggested_reply": "",
+          "safety_flags": "",
+          "message_link": ""
+        }
+      },
+      {
+        "json": {
+          "received_at": "2026-12-04T03:00:00.000Z",
+          "platform": "Telegram",
+          "username": "jo",
+          "channel": "general",
+          "message": "DM me for a refund",
+          "category": "Scam",
+          "urgency": "High",
+          "sentiment": "Negative",
+          "needs_human": "Yes",
+          "suggested_reply": "",
+          "safety_flags": "fake support",
+          "message_link": ""
+        }
+      }
+    ],
+    "Read leads": [
+      {
+        "json": {
+          "submitted_at": "2026-12-01T05:00:00.000Z",
+          "first_name": "Ana",
+          "email": "ana@example.com",
+          "company": "",
+          "role": "Couple",
+          "source": "Website",
+          "interest": "Planning",
+          "segment": "Couple",
+          "lead_score": 82,
+          "status": "Review"
+        }
+      },
+      {
+        "json": {
+          "submitted_at": "2026-12-05T05:00:00.000Z",
+          "first_name": "Ben",
+          "email": "ben@example.com",
+          "company": "Venue Co",
+          "role": "Venue",
+          "source": "Website",
+          "interest": "Listing",
+          "segment": "Vendor",
+          "lead_score": 55,
+          "status": "Review"
+        }
+      },
+      {
+        "json": {
+          "submitted_at": "2026-12-08T05:00:00.000Z",
+          "first_name": "Cy",
+          "email": "cy@example.com",
+          "company": "",
+          "role": "Couple",
+          "source": "Website",
+          "interest": "Planning",
+          "segment": "Couple",
+          "lead_score": 90,
+          "status": "Review"
+        }
+      }
+    ],
+    "Read pitches": [
+      {
+        "json": {
+          "submitted_at": "2026-12-02T06:00:00.000Z",
+          "announcement": "Sample launch",
+          "outlet": "Outlet A",
+          "tier": "1",
+          "status": "Draft, not sent"
+        }
+      },
+      {
+        "json": {
+          "submitted_at": "2026-12-02T06:00:00.000Z",
+          "announcement": "Sample launch",
+          "outlet": "Outlet B",
+          "tier": "2",
+          "status": "Draft, not sent"
+        }
+      }
+    ],
+    "Read KOL scorecard": [
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "kol_handle": "@kol_alpha",
+          "platform": "X",
+          "campaign": "Launch",
+          "fee": 1500,
+          "signups": 160
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "kol_handle": "@kol_bravo",
+          "platform": "X",
+          "campaign": "Launch",
+          "fee": "$900",
+          "signups": 40
+        }
+      }
+    ],
+    "Read ad performance": [
+      {
+        "json": {
+          "date": "2026-11-30",
+          "platform": "Meta",
+          "campaign": "Launch",
+          "ad_id": "a1",
+          "impressions": 10000,
+          "clicks": 200,
+          "spend_usd": 120,
+          "conversions": 6
+        }
+      },
+      {
+        "json": {
+          "date": "2026-12-06",
+          "platform": "Meta",
+          "campaign": "Launch",
+          "ad_id": "a1",
+          "impressions": 9000,
+          "clicks": 150,
+          "spend_usd": 110,
+          "conversions": 4
+        }
+      },
+      {
+        "json": {
+          "date": "2026-12-07",
+          "platform": "Meta",
+          "campaign": "Launch",
+          "ad_id": "a1",
+          "impressions": 9000,
+          "clicks": 150,
+          "spend_usd": 999,
+          "conversions": 1
+        }
+      }
+    ],
+    "Read AI visibility log": [
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "engine": "Claude",
+          "prompt": "q1",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "Yes"
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "engine": "Claude",
+          "prompt": "q2",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No"
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "engine": "Claude",
+          "prompt": "q3",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No answer"
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "engine": "Claude",
+          "prompt": "q4",
+          "entity": "Larkspur Harbour Weddings",
+          "mentioned": "No"
+        }
+      },
+      {
+        "json": {
+          "week_of": "2026-11-30",
+          "engine": "Claude",
+          "prompt": "q1",
+          "entity": "Elise Varden",
+          "mentioned": "Yes"
+        }
+      }
+    ]
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
