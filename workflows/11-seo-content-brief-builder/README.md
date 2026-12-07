@@ -32,7 +32,8 @@ flowchart LR
   n17["Pick input"]
   n18["Queue row done"]
   n19["Update seo queue"]
-  n0 --> n1
+  n20["Shared settings"]
+  n0 --> n20
   n1 --> n16
   n2 --> n3
   n3 --> n4
@@ -47,11 +48,12 @@ flowchart LR
   n11 --> n12
   n11 --> n14
   n12 --> n13
-  n15 --> n1
+  n15 --> n20
   n16 --> n17
   n17 --> n2
   n14 --> n18
   n18 --> n19
+  n20 --> n1
 ```
 
 1. A form takes the keyword, audience, page goal and an optional competitor URL. Every hour it also takes the oldest `Queued` row from the `SEO queue` tab, which [workflow 14](../14-ai-visibility-tracker) fills with keywords where the brand is missing from AI answers.
@@ -64,15 +66,15 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `SEO briefs` tab ([seo-briefs.csv](../../templates/seo-briefs.csv)) and a `SEO queue` tab ([seo-queue.csv](../../templates/seo-queue.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `site` and `language`
 - `existing_pages`: pages the brief may link to
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Time to produce a brief

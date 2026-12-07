@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 11 SEO content brief builder\nEnter a keyword and get a full content brief: search intent, title and meta options, H2 and H3 outline, FAQs and internal link ideas. It pulls real related searches from Google autocomplete and, if you add a competitor URL, reads that page's headings so the brief can beat it.\n\nIt also runs every hour on the oldest `Queued` row in the `SEO queue` tab, which workflow 14 fills with keywords where your brand is missing.\n\n**Set up**\n1. Open **Settings**: add your site, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add tabs called `SEO briefs` and `SEO queue`, and pick your Google credential on the two queue nodes too.\n4. Open the form URL and submit a keyword.",
+        "content": "## 11 SEO content brief builder\nEnter a keyword and get a full content brief: search intent, title and meta options, H2 and H3 outline, FAQs and internal link ideas. It pulls real related searches from Google autocomplete and, if you add a competitor URL, reads that page's headings so the brief can beat it.\n\nIt also runs every hour on the oldest `Queued` row in the `SEO queue` tab, which workflow 14 fills with keywords where your brand is missing.\n\n**Set up**\n0. On **Shared settings**, pick the `00 Shared settings` workflow, and on each Slack or Discord node, pick `00 Notify`.\n1. Open **Settings**: add your site.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add tabs called `SEO briefs` and `SEO queue`, and pick your Google credential on the two queue nodes too.\n4. Open the form URL and submit a keyword.",
         "height": 440,
         "width": 560,
         "color": 5
@@ -56,14 +56,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    site: 'yourbrand.com',\n    language: 'en', // Google autocomplete language\n    existing_pages: [\n      // Your pages the brief can suggest linking to\n      { title: 'Help center: back up your wallet', url: 'https://yourbrand.com/help/backup' },\n      { title: 'Download the app', url: 'https://yourbrand.com/download' },\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Sheet link, AI model and house rules come from the 00 Shared settings workflow\n    ...$input.first().json,\n\n    site: 'yourbrand.com',\n    language: 'en', // Google autocomplete language\n    existing_pages: [\n      // Your pages the brief can suggest linking to\n      { title: 'Help center: back up your wallet', url: 'https://yourbrand.com/help/backup' },\n      { title: 'Download the app', url: 'https://yourbrand.com/download' },\n    ],\n  },\n}];\n"
       },
       "id": "5494700c-2bfd-030f-d179-5b61054a7fd1",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        480,
         380
       ]
     },
@@ -76,7 +76,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1200,
         380
       ]
     },
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1200,
+        1440,
         380
       ],
       "onError": "continueRegularOutput"
@@ -127,7 +127,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1680,
         380
       ]
     },
@@ -160,7 +160,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         380
       ]
     },
@@ -180,7 +180,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1920,
+        2160,
         244.0
       ],
       "onError": "continueRegularOutput"
@@ -194,7 +194,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
+        2400,
         244.0
       ]
     },
@@ -207,7 +207,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
+        2640,
         380
       ]
     },
@@ -238,7 +238,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2640,
+        2880,
         380
       ],
       "retryOnFail": true,
@@ -255,7 +255,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
+        3120,
         380
       ]
     },
@@ -269,38 +269,39 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3120,
+        3360,
         380
       ]
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nreturn toMessages(r.brief_markdown);\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => `**${t}**`;\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// 00 Notify posts this to Slack or Discord, and splits it for Discord\nconst toMessages = (text) => [{ json: { notify_text: text } }];\n\nconst r = $input.first().json;\nreturn toMessages(r.brief_markdown);\n"
       },
       "id": "67b09158-a8ab-7419-88fa-6b5f903c280a",
       "name": "Format message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3360,
+        3600,
         278.0
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Notify"
+        },
         "options": {}
       },
       "id": "25f36bb8-5eeb-f945-908e-c46df2e6a9ea",
       "name": "Send to Slack or Discord",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
-        3600,
+        3840,
         278.0
       ]
     },
@@ -330,7 +331,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3360,
+        3600,
         482.0
       ]
     },
@@ -374,7 +375,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        480,
+        720,
         380
       ],
       "alwaysOutputData": true,
@@ -389,7 +390,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
+        960,
         380
       ]
     },
@@ -402,7 +403,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3600,
+        3840,
         682.0
       ]
     },
@@ -434,8 +435,27 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3840,
+        4080,
         682.0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Shared settings"
+        },
+        "options": {}
+      },
+      "id": "6d5509fb-138b-4eac-94a4-3f95aeb81774",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        380
       ]
     }
   ],
@@ -444,7 +464,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -599,7 +619,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -644,6 +664,17 @@
         [
           {
             "node": "Update seo queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shared settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
