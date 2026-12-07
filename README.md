@@ -2,7 +2,7 @@
 
 I'm Erika Estrada, a marketing lead with 8+ years in Web3 and fintech at companies like EMURGO, NEAR Protocol and Paxful. For most of that time I've been the one person covering social, content, community, KOLs and PR at once. These are the automations I built so a small team can run every channel without dropping any of them.
 
-There are fourteen n8n workflows here, covering every part of the funnel: research, AI visibility, planning, content, personal brand, social, localization, community, KOLs, PR, lifecycle email, paid, SEO and reporting. The AI steps run on the Claude API, and plain code checks the output before anything reaches a person.
+There are sixteen n8n workflows here, covering every part of the funnel: research, AI visibility, planning, content, personal brand, social, publishing, localization, community, KOLs, PR, lifecycle email, paid, SEO, KPI collection and reporting. They run as one system on one shared Google Sheet. The AI steps run on the Claude API, and plain code checks the output before anything reaches a person.
 
 ## The funnel
 
@@ -13,6 +13,7 @@ flowchart LR
     W02[02 Campaign brief]
     W12[12 Weekly report]
     W14[14 AI visibility]
+    W16[16 KPI collector]
   end
   subgraph AWARE[Awareness]
     W04[04 Content calendar]
@@ -20,6 +21,7 @@ flowchart LR
     W08[08 PR kit]
     W11[11 SEO brief]
     W13[13 Personal brand]
+    W15[15 Post publisher]
   end
   subgraph CONSIDER[Consideration]
     W03[03 Brand voice writer]
@@ -35,6 +37,14 @@ flowchart LR
   OPS --> AWARE --> CONSIDER --> CONVERT --> RETAIN
   RETAIN -. results .-> W12
 ```
+
+## How they connect
+
+Each workflow writes to the same Google Sheet, and the next one picks the work up from there. A person approves anything public along the way.
+
+- **Research to posts:** [01](workflows/01-narrative-radar) turns its best content angles into Calendar briefs, [04](workflows/04-multi-account-content-calendar) drafts them in each account's voice, you mark them Approved, and [15](workflows/15-approved-post-publisher) posts them to X and LinkedIn.
+- **AI visibility to content:** [14](workflows/14-ai-visibility-tracker) queues SEO keywords where the brand is missing, and [11](workflows/11-seo-content-brief-builder) turns each into a brief. It also writes questions for the founder; once they answer one, [13](workflows/13-personal-brand-voice-engine) turns the answer into posts that 15 can publish.
+- **Results to the report:** every Monday at 7am [16](workflows/16-kpi-collector) counts last week's posts, community messages, leads, pitches, KOL and ad results and AI mention rate into the KPI log, and [12](workflows/12-weekly-marketing-report) writes the report at 8am.
 
 ## Workflows
 
@@ -54,13 +64,15 @@ flowchart LR
 | 12 | Analytics and reporting | [Weekly marketing report](workflows/12-weekly-marketing-report) | Every Monday 8am | Week-over-week change for every channel and metric, written up as a report with wins, concerns and next steps. |
 | 13 | Content creation | [Personal brand voice engine](workflows/13-personal-brand-voice-engine) | Form | A leader's voice note, transcript or rough idea becomes LinkedIn, X and Instagram posts in their own voice, scored for voice match and checked for compliance. |
 | 14 | Research and insights | [AI visibility tracker](workflows/14-ai-visibility-tracker) | Every Monday 9am | Asks Claude, Perplexity and OpenAI the questions your clients ask, then tracks how often your brand and founder get recommended, which competitors show up instead and which sites get cited. |
+| 15 | Social media operations | [Approved post publisher](workflows/15-approved-post-publisher) | Every 15 minutes | Posts the drafts you marked Approved to X and LinkedIn and writes the live link back to the sheet. Starts in dry run, so nothing goes out until you switch it on. |
+| 16 | Analytics and reporting | [KPI collector](workflows/16-kpi-collector) | Every Monday 7am | Counts last week's results from every other workflow's tab into the KPI log, so the weekly report covers every channel without anyone copying numbers. |
 
 ## Browse by marketing area
 
 - **Research and AI visibility:** [01 Narrative radar](workflows/01-narrative-radar), [14 AI visibility tracker](workflows/14-ai-visibility-tracker)
 - **Campaigns and strategy:** [02 Campaign brief generator](workflows/02-campaign-brief-generator)
 - **Content and personal brand:** [03 Brand voice writer](workflows/03-brand-voice-writer), [13 Personal brand voice engine](workflows/13-personal-brand-voice-engine)
-- **Social media:** [04 Multi-account content calendar](workflows/04-multi-account-content-calendar)
+- **Social media:** [04 Multi-account content calendar](workflows/04-multi-account-content-calendar), [15 Approved post publisher](workflows/15-approved-post-publisher)
 - **Localization:** [05 Localization with back-translation QA](workflows/05-localization-back-translation-qa)
 - **Community:** [06 Community triage and reply assistant](workflows/06-community-triage)
 - **KOLs and influencers:** [07 KOL performance scorecard](workflows/07-kol-performance-scorecard)
@@ -68,7 +80,7 @@ flowchart LR
 - **Email and CRM:** [09 Lead to personalized welcome email](workflows/09-lead-to-welcome-email)
 - **Paid media:** [10 Ad fatigue watchdog and copy refresh](workflows/10-ad-fatigue-watchdog)
 - **SEO:** [11 SEO content brief builder](workflows/11-seo-content-brief-builder)
-- **Analytics and reporting:** [12 Weekly marketing report](workflows/12-weekly-marketing-report)
+- **Analytics and reporting:** [12 Weekly marketing report](workflows/12-weekly-marketing-report), [16 KPI collector](workflows/16-kpi-collector)
 
 ## How I build them
 
@@ -86,7 +98,7 @@ flowchart LR
 
 ## Built with
 
-n8n, Claude API (including web search), Perplexity API, OpenAI API, Google Sheets, Gmail, Slack, Discord, RSS, Google autocomplete and JavaScript.
+n8n, Claude API (including web search), Perplexity API, OpenAI API, X API, LinkedIn API, Google Sheets, Gmail, Slack, Discord, RSS, Google autocomplete and JavaScript.
 
 ## Contact
 

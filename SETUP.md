@@ -20,6 +20,8 @@ Go to **Credentials > Add credential** and create these once. Every workflow reu
 | Gmail | **Gmail OAuth2** | Sign in with Google | Only workflow 09 |
 | Perplexity API key (optional) | **Header Auth** | Name: `Authorization`. Value: `Bearer ` followed by your key from perplexity.ai | Only **Ask Perplexity** in workflow 14, when it's switched on |
 | OpenAI API key (optional) | **Header Auth** | Name: `Authorization`. Value: `Bearer ` followed by your key from platform.openai.com | Only **Ask OpenAI** in workflow 14, when it's switched on |
+| X | **X OAuth2 API** | Create an app at developer.x.com with read and write access, paste its client ID and secret into n8n, then connect your account | Only **Post to X** in workflow 15 |
+| LinkedIn | **LinkedIn OAuth2 API** | Sign in with LinkedIn. Then choose your profile in the Person field on **Post to LinkedIn** | Only **Post to LinkedIn** in workflow 15 |
 
 Workflow 14 uses Claude's web search tool so answers reflect the live web. Web search is billed per search on top of tokens. `max_searches` in that workflow's Settings caps how many searches Claude can run per question, and the number of prompts sets how many questions go out each week.
 
@@ -51,8 +53,8 @@ The file has every tab the workflows read from or write to, with the right heade
 
 ## 6. Test it
 
-- **Scheduled workflows (01, 04, 07, 10, 12, 14):** click **Test workflow**. Workflows 04, 07, 10, 12 and 14 use the pinned sample data until you unpin the sheet node (right-click the node > Unpin).
-- **Form workflows (02, 03, 05, 08, 09, 11, 13):** click **Test workflow**, then fill in the form that opens. Workflow 13 has a sample submission pinned, so it runs without the form.
+- **Scheduled workflows (01, 04, 07, 10, 12, 14, 15, 16):** click **Test workflow**. Workflows 04, 07, 10, 12, 14, 15 and 16 use the pinned sample data until you unpin the sheet node (right-click the node > Unpin).
+- **Form workflows (02, 03, 05, 08, 09, 11, 13):** click **Test workflow**, then fill in the form that opens. Workflow 13 has a sample submission pinned, so it runs without the form. Workflows 11 and 13 also run every hour on their queue tabs (`SEO queue` and `Founder prompts`), which workflow 14 fills.
 - **Webhook workflow (06):** click **Test workflow**. It runs on the pinned sample message.
 
 ### Testing 13 Personal brand voice engine
@@ -75,6 +77,20 @@ The file has every tab the workflows read from or write to, with the right heade
 7. Before the first real week, edit `tracked`, `competitors` and `prompts`, then unpin **Read visibility log** so it reads your real log.
 
 Check the output on each node, then look in your Slack or Discord channel and the Google Sheet.
+
+
+### Testing 15 Approved post publisher
+
+1. Leave `dry_run` set to true in Settings. Click **Test workflow**. It runs on the pinned sample rows and posts nothing.
+2. Check **Pick approved posts**: 3 posts ready and 3 held back (one too long for X, one with [NEEDS INPUT], one for Instagram). Rows still in review, the unconnected "Company LinkedIn" account and the other leader's post are ignored.
+3. Look for the dry run digest in Slack or Discord.
+4. To go live: connect X and LinkedIn, pick your profile on **Post to LinkedIn**, edit `calendar.accounts` and `personal_brand.leaders`, unpin both sheet nodes, then set `dry_run` to false.
+5. Mark one real row as Approved and run it once by hand. Check the post and the new status and link in the sheet before you turn the workflow on.
+### Testing the hand-offs between workflows
+
+1. **01 to 04 to 15:** run 01. Three new rows appear in the `Calendar` tab with status Brief, dated from tomorrow. Run 04 the day before a brief's date to draft it, mark the draft Approved, then run 15 (dry run first).
+2. **14 to 11 and 13:** run 14. New rows appear in `SEO queue` (status Queued) and `Founder prompts` (status Waiting for the leader). Run 11 from its **Every hour** trigger to turn the oldest queued keyword into a brief. For 13, write an answer in a Founder prompts row's `source_text`, set its status to Ready, then run 13 from **Every hour**.
+3. **16 to 12:** run 16. It is set to the sample week, so its pinned rows add 16 numbers to the `KPI log`. Clear `week_start` in its Settings before you turn it on, then run 12.
 
 ## 7. Turn it on
 
