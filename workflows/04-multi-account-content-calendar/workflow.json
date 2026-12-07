@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 04 Multi-account content calendar\nEvery afternoon it reads tomorrow's briefs from your content calendar sheet, drafts a post for each account in that account's own voice, writes the drafts back into the sheet and sends the team one approval digest.\n\nSample rows are pinned to **Read content calendar**, so you can test right away. Unpin it when you connect your real sheet.\n\n**Set up**\n1. Open **Settings**: describe each account's voice, add webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Calendar` tab template.",
+        "content": "## 04 Multi-account content calendar\nEvery afternoon it reads tomorrow's briefs from your content calendar sheet, drafts a post for each account in that account's own voice, writes the drafts back into the sheet and sends the team one approval digest.\n\nSample rows are pinned to **Read content calendar**, so you can test right away. Unpin it when you connect your real sheet.\n\n**Set up**\n0. On **Shared settings**, pick the `00 Shared settings` workflow, and on each Slack or Discord node, pick `00 Notify`.\n1. Open **Settings**: describe each account's voice.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On both Google Sheets nodes, pick your Google credential. Use the `Calendar` tab template.",
         "height": 380,
         "width": 560,
         "color": 5
@@ -15,17 +15,6 @@
       "position": [
         -60,
         -40
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "18e4b0b9-2e67-7455-7f75-f16597de89f6",
-      "name": "Test run",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        278.0
       ]
     },
     {
@@ -50,14 +39,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    days_ahead: 1, // draft posts dated up to this many days ahead (overdue briefs are included too)\n\n    // One entry per account. The \"account\" column in the sheet must match these names.\n    accounts: {\n      'Corporate': {\n        platform: 'X',\n        voice: 'Credible, informed and calm. Speaks to builders, partners and investors.',\n        rules: ['No price talk', 'Link to sources when citing news'],\n      },\n      'Wallet app': {\n        platform: 'X',\n        voice: 'Helpful and practical. Short tips, clear steps, product updates.',\n        rules: ['Never ask users to share a recovery phrase', 'Send support questions to the help center'],\n      },\n      'Card product': {\n        platform: 'X',\n        voice: 'Everyday and upbeat. Real spending moments, no jargon.',\n        rules: ['Mention regional availability when relevant'],\n      },\n      'Company LinkedIn': {\n        platform: 'LinkedIn',\n        voice: 'Professional and human. Team news, milestones and industry views.',\n        rules: ['120 to 200 words', 'No emojis'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Sheet link, AI model and house rules come from the 00 Shared settings workflow\n    ...$input.first().json,\n\n    days_ahead: 1, // draft posts dated up to this many days ahead (overdue briefs are included too)\n\n    // One entry per account. The \"account\" column in the sheet must match these names.\n    accounts: {\n      'Corporate': {\n        platform: 'X',\n        voice: 'Credible, informed and calm. Speaks to builders, partners and investors.',\n        rules: ['No price talk', 'Link to sources when citing news'],\n      },\n      'Wallet app': {\n        platform: 'X',\n        voice: 'Helpful and practical. Short tips, clear steps, product updates.',\n        rules: ['Never ask users to share a recovery phrase', 'Send support questions to the help center'],\n      },\n      'Card product': {\n        platform: 'X',\n        voice: 'Everyday and upbeat. Real spending moments, no jargon.',\n        rules: ['Mention regional availability when relevant'],\n      },\n      'Company LinkedIn': {\n        platform: 'LinkedIn',\n        voice: 'Professional and human. Team news, milestones and industry views.',\n        rules: ['120 to 200 words', 'No emojis'],\n      },\n    },\n  },\n}];\n"
       },
       "id": "2f31d5c5-61bd-df01-6bdc-763c28d23b91",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        480,
         380
       ]
     },
@@ -81,7 +70,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        480,
+        720,
         380
       ]
     },
@@ -94,7 +83,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
+        960,
         380
       ]
     },
@@ -108,7 +97,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1200,
         380
       ]
     },
@@ -145,7 +134,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1200,
+        1440,
         380
       ],
       "retryOnFail": true,
@@ -162,38 +151,39 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1680,
         380
       ]
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst drafts = $input.all().map((i) => i.json);\nconst text = [\n  bold(`${drafts.length} drafts ready for review`),\n  'Approve by changing the status to Approved in the Calendar sheet.',\n  '',\n  ...drafts.map((d) => [\n    bold(`${d.account} (${d.platform}), ${d.date}, row ${d.row_id}`),\n    d.draft || d.raw_reply,\n    d.alt_version ? `Alt: ${d.alt_version}` : '',\n    d.notes_for_reviewer ? `Note: ${d.notes_for_reviewer}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => `**${t}**`;\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// 00 Notify posts this to Slack or Discord, and splits it for Discord\nconst toMessages = (text) => [{ json: { notify_text: text } }];\n\nconst drafts = $input.all().map((i) => i.json);\nconst text = [\n  bold(`${drafts.length} drafts ready for review`),\n  'Approve by changing the status to Approved in the Calendar sheet.',\n  '',\n  ...drafts.map((d) => [\n    bold(`${d.account} (${d.platform}), ${d.date}, row ${d.row_id}`),\n    d.draft || d.raw_reply,\n    d.alt_version ? `Alt: ${d.alt_version}` : '',\n    d.notes_for_reviewer ? `Note: ${d.notes_for_reviewer}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
       },
       "id": "3adb6755-cddd-47a8-ea9d-db7b2be335f6",
       "name": "Build approval digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         278.0
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Notify"
+        },
         "options": {}
       },
       "id": "7a9d02f1-1358-955a-bb1b-54b2de390421",
       "name": "Send to Slack or Discord",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
-        1920,
+        2160,
         278.0
       ]
     },
@@ -207,7 +197,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         482.0
       ]
     },
@@ -239,28 +229,36 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1920,
+        2160,
         482.0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Shared settings"
+        },
+        "options": {}
+      },
+      "id": "cacf0f98-8cbe-4e93-98ce-572575b22b1f",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        380
       ]
     }
   ],
   "connections": {
-    "Test run": {
-      "main": [
-        [
-          {
-            "node": "Settings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Every day 4pm": {
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -354,6 +352,17 @@
         [
           {
             "node": "Write drafts to calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shared settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }

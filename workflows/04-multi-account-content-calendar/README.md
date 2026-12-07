@@ -12,29 +12,29 @@ I've run eight X accounts plus LinkedIn across six brands on my own. Switching v
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every day 4pm"])
-  n2["Settings"]
-  n3["Read content calendar"]
-  n4["Pick posts to draft"]
-  n5["Build request"]
-  n6{{"Ask AI"}}
-  n7["Read AI reply"]
-  n8["Build approval digest"]
-  n9["Send to Slack or Discord"]
-  n10["Prepare row update"]
-  n11["Write drafts to calendar"]
-  n0 --> n2
+  n0(["Every day 4pm"])
+  n1["Settings"]
+  n2["Read content calendar"]
+  n3["Pick posts to draft"]
+  n4["Build request"]
+  n5{{"Ask AI"}}
+  n6["Read AI reply"]
+  n7["Build approval digest"]
+  n8["Send to Slack or Discord"]
+  n9["Prepare row update"]
+  n10["Write drafts to calendar"]
+  n11["Shared settings"]
+  n0 --> n11
   n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
   n5 --> n6
   n6 --> n7
+  n6 --> n9
   n7 --> n8
-  n7 --> n10
-  n8 --> n9
-  n10 --> n11
+  n9 --> n10
+  n11 --> n1
 ```
 
 1. At 4pm it reads the Calendar tab of the Google Sheet.
@@ -47,15 +47,15 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Calendar` tab ([calendar.csv](../../templates/calendar.csv)), used for both input and output
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `accounts`: one block per account with platform, voice and rules
 - `days_ahead`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Hours per week spent drafting
