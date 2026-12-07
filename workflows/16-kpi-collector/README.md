@@ -12,19 +12,20 @@ A weekly report is only as good as the numbers someone remembers to copy in. Mos
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every Monday 7am"])
-  n2["Settings"]
-  n3["Read KPI log"]
-  n4["Read post log"]
-  n5["Read community log"]
-  n6["Read leads"]
-  n7["Read pitches"]
-  n8["Read KOL scorecard"]
-  n9["Read ad performance"]
-  n10["Read AI visibility log"]
-  n11["Count last week"]
-  n12["Add to KPI log"]
+  n0(["Every Monday 7am"])
+  n1["Settings"]
+  n2["Read KPI log"]
+  n3["Read post log"]
+  n4["Read community log"]
+  n5["Read leads"]
+  n6["Read pitches"]
+  n7["Read KOL scorecard"]
+  n8["Read ad performance"]
+  n9["Read AI visibility log"]
+  n10["Count last week"]
+  n11["Add to KPI log"]
+  n12["Shared settings"]
+  n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
@@ -32,11 +33,10 @@ flowchart LR
   n6 --> n7
   n7 --> n8
   n8 --> n9
+  n0 --> n12
   n9 --> n10
-  n0 --> n2
-  n1 --> n2
   n10 --> n11
-  n11 --> n12
+  n12 --> n1
 ```
 
 1. It runs every Monday at 7am, an hour before [workflow 12](../12-weekly-marketing-report) writes the report.
@@ -55,6 +55,7 @@ flowchart LR
 ## Run it yourself
 - n8n (cloud or self-hosted)
 - The shared Google Sheet, with a `KPI log` tab ([kpi-log.csv](../../templates/kpi-log.csv)) and the tabs it counts from. Missing or empty tabs are skipped.
+- [00 Shared settings](../00-shared-settings) imported first, with your sheet link in it
 
 No AI and no Slack or Discord webhook are needed. Sample rows are pinned to every sheet node, and `week_start` is set to the sample week, so **Test workflow** shows results on the first click.
 
@@ -65,7 +66,8 @@ All settings live in the **Settings** node at the start:
 - `timezone`: which Monday to Sunday counts as a week
 - `hot_lead_score`: match it to workflow 09
 - `ai_visibility_brand`: the brand name tracked in workflow 14
-- `sheet_url`
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Minutes spent copying numbers into the weekly report (the goal is zero)
