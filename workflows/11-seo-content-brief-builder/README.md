@@ -2,7 +2,7 @@
 
 **Pillar:** SEO and content strategy  
 **Funnel stage:** Awareness  
-**Runs:** Form
+**Runs:** Form, and every hour from the SEO queue
 
 A keyword goes in and a writer-ready SEO brief comes out, built from real Google autocomplete searches and a competitor's headings.
 
@@ -27,8 +27,13 @@ flowchart LR
   n12["Format message"]
   n13["Send to Slack or Discord"]
   n14["Log to Google Sheet"]
+  n15(["Every hour"])
+  n16["Read seo queue"]
+  n17["Pick input"]
+  n18["Queue row done"]
+  n19["Update seo queue"]
   n0 --> n1
-  n1 --> n2
+  n1 --> n16
   n2 --> n3
   n3 --> n4
   n4 --> n5
@@ -42,18 +47,23 @@ flowchart LR
   n11 --> n12
   n11 --> n14
   n12 --> n13
+  n15 --> n1
+  n16 --> n17
+  n17 --> n2
+  n14 --> n18
+  n18 --> n19
 ```
 
-1. A form takes the keyword, audience, page goal and an optional competitor URL.
+1. A form takes the keyword, audience, page goal and an optional competitor URL. Every hour it also takes the oldest `Queued` row from the `SEO queue` tab, which [workflow 14](../14-ai-visibility-tracker) fills with keywords where the brand is missing from AI answers.
 2. It asks Google autocomplete for 7 variations of the keyword and collects the related searches.
 3. If there's a competitor URL, it fetches the page and pulls the title, headings and rough word count.
 4. The AI step writes the brief: intent, titles, meta description, outline, FAQs, internal links and how to beat the competitor.
-5. The brief goes to Slack or Discord and Google Sheets.
+5. The brief goes to Slack or Discord and Google Sheets. A queued keyword's row is marked Done.
 
 ## Run it yourself
 - n8n (cloud or self-hosted)
 - An Anthropic API key
-- A Google Sheet with a `SEO briefs` tab ([seo-briefs.csv](../../templates/seo-briefs.csv))
+- A Google Sheet with a `SEO briefs` tab ([seo-briefs.csv](../../templates/seo-briefs.csv)) and a `SEO queue` tab ([seo-queue.csv](../../templates/seo-queue.csv))
 - A Slack or Discord incoming webhook
 
 ## Making it yours

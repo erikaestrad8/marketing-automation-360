@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 11 SEO content brief builder\nEnter a keyword and get a full content brief: search intent, title and meta options, H2 and H3 outline, FAQs and internal link ideas. It pulls real related searches from Google autocomplete and, if you add a competitor URL, reads that page's headings so the brief can beat it.\n\n**Set up**\n1. Open **Settings**: add your site, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `SEO briefs`.\n4. Open the form URL and submit a keyword.",
-        "height": 360,
+        "content": "## 11 SEO content brief builder\nEnter a keyword and get a full content brief: search intent, title and meta options, H2 and H3 outline, FAQs and internal link ideas. It pulls real related searches from Google autocomplete and, if you add a competitor URL, reads that page's headings so the brief can beat it.\n\nIt also runs every hour on the oldest `Queued` row in the `SEO queue` tab, which workflow 14 fills with keywords where your brand is missing.\n\n**Set up**\n1. Open **Settings**: add your site, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add tabs called `SEO briefs` and `SEO queue`, and pick your Google credential on the two queue nodes too.\n4. Open the form URL and submit a keyword.",
+        "height": 440,
         "width": 560,
         "color": 5
       },
@@ -69,14 +69,14 @@
     },
     {
       "parameters": {
-        "jsCode": "const f = $('SEO brief form').first().json;\nconst keyword = String(f['Target keyword']).trim();\nconst variations = [keyword, `${keyword} how`, `${keyword} best`, `${keyword} vs`, `${keyword} for`, `what is ${keyword}`, `${keyword} without`];\nreturn variations.map((q) => ({ json: { q } }));\n"
+        "jsCode": "const f = $('Pick input').first().json;\nconst keyword = String(f['Target keyword']).trim();\nconst variations = [keyword, `${keyword} how`, `${keyword} best`, `${keyword} vs`, `${keyword} for`, `what is ${keyword}`, `${keyword} without`];\nreturn variations.map((q) => ({ json: { q } }));\n"
       },
       "id": "0afbae7d-7b90-9e5b-cfde-9ffe2db946bb",
       "name": "Build query variations",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        960,
         380
       ]
     },
@@ -113,21 +113,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
+        1200,
         380
       ],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const f = $('SEO brief form').first().json;\nconst keyword = String(f['Target keyword']).trim().toLowerCase();\nconst related = new Set();\n\nfor (const item of $input.all()) {\n  try {\n    const parsed = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n    const suggestions = Array.isArray(parsed) ? parsed[1] : [];\n    (suggestions || []).forEach((sug) => {\n      if (sug && sug.toLowerCase() !== keyword) related.add(sug);\n    });\n  } catch (error) {\n    // autocomplete is a bonus, so a failed call is skipped\n  }\n}\n\nreturn [{\n  json: {\n    keyword: f['Target keyword'],\n    audience: f['Audience'] || '',\n    goal: f['Page goal'] || '',\n    competitor_url: String(f['Competitor URL to beat'] || '').trim(),\n    related_searches: [...related].slice(0, 30),\n  },\n}];\n"
+        "jsCode": "const f = $('Pick input').first().json;\nconst keyword = String(f['Target keyword']).trim().toLowerCase();\nconst related = new Set();\n\nfor (const item of $input.all()) {\n  try {\n    const parsed = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n    const suggestions = Array.isArray(parsed) ? parsed[1] : [];\n    (suggestions || []).forEach((sug) => {\n      if (sug && sug.toLowerCase() !== keyword) related.add(sug);\n    });\n  } catch (error) {\n    // autocomplete is a bonus, so a failed call is skipped\n  }\n}\n\nreturn [{\n  json: {\n    keyword: f['Target keyword'],\n    audience: f['Audience'] || '',\n    goal: f['Page goal'] || '',\n    competitor_url: String(f['Competitor URL to beat'] || '').trim(),\n    related_searches: [...related].slice(0, 30),\n  },\n}];\n"
       },
       "id": "2060f149-1e2f-c497-b2af-819094fe945f",
       "name": "Collect related searches",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1440,
         380
       ]
     },
@@ -160,7 +160,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1200,
+        1680,
         380
       ]
     },
@@ -180,7 +180,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
+        1920,
         244.0
       ],
       "onError": "continueRegularOutput"
@@ -194,7 +194,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        2160,
         244.0
       ]
     },
@@ -207,7 +207,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        2400,
         380
       ]
     },
@@ -238,7 +238,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
+        2640,
         380
       ],
       "retryOnFail": true,
@@ -255,7 +255,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
+        2880,
         380
       ]
     },
@@ -269,7 +269,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        3120,
         380
       ]
     },
@@ -282,7 +282,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
+        3360,
         278.0
       ]
     },
@@ -300,7 +300,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3120,
+        3600,
         278.0
       ]
     },
@@ -330,8 +330,112 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2880,
+        3360,
         482.0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ],
+      "id": "31e782ca-9b69-4ec3-a151-ab0a88226d5e"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SEO queue",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "11060279-abca-4970-b741-80e271639b09",
+      "name": "Read seo queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// The brief comes from the form, or from the oldest Queued row in the SEO queue tab (filled by workflow 14)\nif ($('SEO brief form').isExecuted) {\n  return [{ json: { ...$('SEO brief form').first().json, queue_row_id: '' } }];\n}\nconst row = $('Read seo queue').all()\n  .map((i) => i.json)\n  .find((r) => r.row_id && String(r.keyword || '').trim() && String(r.status || '').trim().toLowerCase() === 'queued');\nif (!row) return []; // nothing queued: the run stops here\n\nreturn [{\n  json: {\n    'Target keyword': String(row.keyword).trim(),\n    'Audience': row.audience || '',\n    'Page goal': row.page_goal || '',\n    'Competitor URL to beat': row.competitor_url || '',\n    submittedAt: new Date().toISOString(),\n    queue_row_id: row.row_id,\n  },\n}];\n"
+      },
+      "id": "a1f15c20-f760-42a6-815e-54480a010685",
+      "name": "Pick input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Close the queue row this brief came from. Form runs have no queue row.\nconst input = $('Pick input').first().json;\nif (!input.queue_row_id) return [];\nreturn [{ json: { row_id: input.queue_row_id, status: `Done ${new Date().toISOString().slice(0, 10)}` } }];\n"
+      },
+      "id": "244c7157-6a08-47c5-9432-0a4733ced7d8",
+      "name": "Queue row done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        682.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SEO queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "9591e96d-9d1b-4c7d-a8ae-dda758bf9d08",
+      "name": "Update seo queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3840,
+        682.0
       ]
     }
   ],
@@ -351,7 +455,7 @@
       "main": [
         [
           {
-            "node": "Build query variations",
+            "node": "Read seo queue",
             "type": "main",
             "index": 0
           }
@@ -485,6 +589,61 @@
         [
           {
             "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read seo queue": {
+      "main": [
+        [
+          {
+            "node": "Pick input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick input": {
+      "main": [
+        [
+          {
+            "node": "Build query variations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Queue row done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue row done": {
+      "main": [
+        [
+          {
+            "node": "Update seo queue",
             "type": "main",
             "index": 0
           }
