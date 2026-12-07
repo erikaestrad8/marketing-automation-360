@@ -12,71 +12,71 @@ More clients now ask an AI assistant for a shortlist before they ever search Goo
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every Monday 9am"])
-  n2["Settings"]
-  n3["Read visibility log"]
-  n4["Build Claude requests"]
-  n5{{"Ask Claude (web search)"}}
-  n6["Read Claude answers"]
-  n7["Collect Claude answers"]
-  n8{"Perplexity on?"}
-  n9["Build Perplexity requests"]
-  n10{{"Ask Perplexity"}}
-  n11["Read Perplexity answers"]
-  n12["Add Perplexity answers"]
-  n13{"OpenAI on?"}
-  n14["Build OpenAI requests"]
-  n15{{"Ask OpenAI"}}
-  n16["Read OpenAI answers"]
-  n17["Add OpenAI answers"]
-  n18["Analyze answers"]
-  n19["Save to AI visibility log"]
-  n20["Compare with last week"]
-  n21["Build summary request"]
-  n22{{"Ask AI: summary"}}
-  n23["Read summary"]
-  n24["Prepare summary row"]
-  n25["Save to AI visibility summary"]
-  n26["Format digest"]
-  n27["Send to Slack or Discord"]
-  n28["Prepare SEO queue"]
-  n29["Add to SEO queue"]
-  n30["Prepare founder prompts"]
-  n31["Add to founder prompts"]
-  n0 --> n2
+  n0(["Every Monday 9am"])
+  n1["Settings"]
+  n2["Read visibility log"]
+  n3["Build Claude requests"]
+  n4{{"Ask Claude (web search)"}}
+  n5["Read Claude answers"]
+  n6["Collect Claude answers"]
+  n7{"Perplexity on?"}
+  n8["Build Perplexity requests"]
+  n9{{"Ask Perplexity"}}
+  n10["Read Perplexity answers"]
+  n11["Add Perplexity answers"]
+  n12{"OpenAI on?"}
+  n13["Build OpenAI requests"]
+  n14{{"Ask OpenAI"}}
+  n15["Read OpenAI answers"]
+  n16["Add OpenAI answers"]
+  n17["Analyze answers"]
+  n18["Save to AI visibility log"]
+  n19["Compare with last week"]
+  n20["Build summary request"]
+  n21{{"Ask AI: summary"}}
+  n22["Read summary"]
+  n23["Prepare summary row"]
+  n24["Save to AI visibility summary"]
+  n25["Format digest"]
+  n26["Send to Slack or Discord"]
+  n27["Prepare SEO queue"]
+  n28["Add to SEO queue"]
+  n29["Prepare founder prompts"]
+  n30["Add to founder prompts"]
+  n31["Shared settings"]
+  n0 --> n31
   n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
   n5 --> n6
   n6 --> n7
-  n7 --> n8
-  n8 -- yes --> n9
-  n8 -- no --> n13
+  n7 -- yes --> n8
+  n7 -- no --> n12
+  n8 --> n9
   n9 --> n10
   n10 --> n11
   n11 --> n12
-  n12 --> n13
-  n13 -- yes --> n14
-  n13 -- no --> n18
+  n12 -- yes --> n13
+  n12 -- no --> n17
+  n13 --> n14
   n14 --> n15
   n15 --> n16
   n16 --> n17
   n17 --> n18
-  n18 --> n19
-  n18 --> n20
+  n17 --> n19
+  n19 --> n20
   n20 --> n21
   n21 --> n22
   n22 --> n23
+  n22 --> n25
+  n22 --> n27
+  n22 --> n29
   n23 --> n24
-  n23 --> n26
-  n23 --> n28
-  n23 --> n30
-  n24 --> n25
-  n26 --> n27
-  n28 --> n29
-  n30 --> n31
+  n25 --> n26
+  n27 --> n28
+  n29 --> n30
+  n31 --> n1
 ```
 
 1. It runs every Monday at 9am, or whenever I trigger it by hand.
@@ -104,7 +104,7 @@ A failed engine call is logged as "No answer" and left out of the mention rate, 
   - `AI visibility summary` (output): [ai-visibility-summary.csv](../../templates/ai-visibility-summary.csv)
   - `SEO queue` (output): [seo-queue.csv](../../templates/seo-queue.csv)
   - `Founder prompts` (output): [founder-prompts.csv](../../templates/founder-prompts.csv)
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 The sample brand, founder and competitors are made up, and last week's log is pinned as sample data, so **Test workflow** runs on the first click.
 
@@ -117,8 +117,8 @@ All settings live in the **Settings** node at the start:
 - `engines`: `max_searches` for Claude, plus an on/off switch and model for Perplexity and OpenAI
 - `timezone`: so each run is filed under the right Monday
 - `queues`: turn the SEO and founder hand-offs on or off, and set `founder_leader` to a leader in workflow 13's Settings
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Mention rate for the brand and founder, week over week, per engine
