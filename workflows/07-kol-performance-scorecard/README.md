@@ -12,27 +12,27 @@ KOL budgets often get renewed on gut feel and follower counts. Without cost per 
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every Monday 10am"])
-  n2["Settings"]
-  n3["Read KOL tracker"]
-  n4["Score each KOL"]
-  n5["Build summary request"]
-  n6{{"Ask AI"}}
-  n7["Read AI reply"]
-  n8["Format scorecard"]
-  n9["Send to Slack or Discord"]
-  n10["Save to KOL scorecard"]
-  n0 --> n2
+  n0(["Every Monday 10am"])
+  n1["Settings"]
+  n2["Read KOL tracker"]
+  n3["Score each KOL"]
+  n4["Build summary request"]
+  n5{{"Ask AI"}}
+  n6["Read AI reply"]
+  n7["Format scorecard"]
+  n8["Send to Slack or Discord"]
+  n9["Save to KOL scorecard"]
+  n10["Shared settings"]
+  n0 --> n10
   n1 --> n2
   n2 --> n3
   n3 --> n4
+  n3 --> n9
   n4 --> n5
-  n4 --> n10
   n5 --> n6
   n6 --> n7
   n7 --> n8
-  n8 --> n9
+  n10 --> n1
 ```
 
 1. Every Monday it reads the KOL tracker sheet. Sample rows are pinned for testing.
@@ -47,15 +47,15 @@ flowchart LR
 - A Google Sheet with these tabs:
   - `KOL tracker` (input): [kol-tracker.csv](../../templates/kol-tracker.csv)
   - `KOL scorecard` (output): [kol-scorecard.csv](../../templates/kol-scorecard.csv)
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `targets`: CPM, cost per engagement, cost per signup, engagement rate and click rate goals
 - `currency`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Cost per signup across the KOL program
