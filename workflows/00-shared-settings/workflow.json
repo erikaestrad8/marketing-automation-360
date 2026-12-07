@@ -1,0 +1,68 @@
+{
+  "name": "00 Shared settings",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 00 Shared settings\nThe values every workflow shares: the Google Sheet link, the AI model and the house writing rules. Each workflow calls this first from its **Shared settings** node, then adds its own settings on top.\n\n**Set up**\n1. Import this workflow first and save it.\n2. Open **Shared settings** and paste your Google Sheet link. Change the model or house rules here, once, for every workflow.",
+        "height": 300,
+        "width": 560,
+        "color": 5
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "id": "d8eec89d-ee9c-400c-a7ad-28400a021087"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "ff08a984-76d9-4cdd-ada6-0e2cb8b7a9c1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shared by every workflow. Edit once here: each workflow's Shared settings node reads these values.\nreturn [{\n  json: {\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on each Ask AI node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+      },
+      "id": "fe31ee2c-539e-4e88-9a7c-d8b8ac5717d1",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Shared settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
