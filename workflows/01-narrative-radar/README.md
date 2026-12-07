@@ -12,22 +12,22 @@ On every social team I've been on, someone loses hours each week scrolling news 
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every Monday 9am"])
-  n2["Settings"]
-  n3["Build feed list"]
-  n4["Read feeds"]
-  n5["Clean and dedupe"]
-  n6["Build request"]
-  n7{{"Ask AI"}}
-  n8["Read AI reply"]
-  n9["Format digest"]
-  n10["Send to Slack or Discord"]
-  n11["Prepare sheet row"]
-  n12["Log to Google Sheet"]
-  n13["Prepare calendar briefs"]
-  n14["Add briefs to calendar"]
-  n0 --> n2
+  n0(["Every Monday 9am"])
+  n1["Settings"]
+  n2["Build feed list"]
+  n3["Read feeds"]
+  n4["Clean and dedupe"]
+  n5["Build request"]
+  n6{{"Ask AI"}}
+  n7["Read AI reply"]
+  n8["Format digest"]
+  n9["Send to Slack or Discord"]
+  n10["Prepare sheet row"]
+  n11["Log to Google Sheet"]
+  n12["Prepare calendar briefs"]
+  n13["Add briefs to calendar"]
+  n14["Shared settings"]
+  n0 --> n14
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -35,12 +35,12 @@ flowchart LR
   n5 --> n6
   n6 --> n7
   n7 --> n8
+  n7 --> n10
+  n7 --> n12
   n8 --> n9
-  n8 --> n11
-  n8 --> n13
-  n9 --> n10
-  n11 --> n12
-  n13 --> n14
+  n10 --> n11
+  n12 --> n13
+  n14 --> n1
 ```
 
 1. It runs every Monday at 9am, or whenever I trigger it by hand.
@@ -54,7 +54,7 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Radar` tab ([radar.csv](../../templates/radar.csv)) and the `Calendar` tab from workflow 04 ([calendar.csv](../../templates/calendar.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 I put every setting in one **Settings** node at the start, so nothing is buried in the flow:
@@ -64,8 +64,8 @@ I put every setting in one **Settings** node at the start, so nothing is buried 
 - `brand_context`: one line on who the brief is for
 - `lookback_days` and `max_articles`
 - `calendar_handoff`: on or off, which workflow 04 account the briefs go to, and how many angles to send
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Time spent on weekly news research, before and after
