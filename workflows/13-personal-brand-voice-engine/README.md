@@ -2,7 +2,7 @@
 
 **Pillar:** Content creation  
 **Funnel stage:** Awareness  
-**Runs:** Form
+**Runs:** Form, and every hour from Founder prompts
 
 A leader's raw thinking goes in (a voice note, a podcast transcript, event notes or a rough idea) and posts come out in that person's own voice for LinkedIn, X and Instagram, ready for approval.
 
@@ -35,8 +35,13 @@ flowchart LR
   n20["Save drafts to Google Sheet"]
   n21["Format digest"]
   n22["Send to Slack or Discord"]
+  n23(["Every hour"])
+  n24["Read founder prompts"]
+  n25["Pick input"]
+  n26["Queue row done"]
+  n27["Update founder prompts"]
   n0 --> n1
-  n1 --> n2
+  n1 --> n24
   n2 --> n3
   n3 --> n4
   n4 --> n5
@@ -59,22 +64,27 @@ flowchart LR
   n18 --> n21
   n19 --> n20
   n21 --> n22
+  n23 --> n1
+  n24 --> n25
+  n25 --> n2
+  n20 --> n26
+  n26 --> n27
 ```
 
-1. A form takes the leader's name, the source type, the source text, the platforms and anything to avoid.
+1. A form takes the leader's name, the source type, the source text, the platforms and anything to avoid. Every hour it also takes `Founder prompts` rows marked `Ready`: [workflow 14](../14-ai-visibility-tracker) writes a question, the leader writes the answer in their own words, and only that answer is used as the source.
 2. The AI step pulls 3 to 5 post ideas from the source. Each idea has a core point, an angle for the leader's audience, a hook and a word-for-word quote from the source.
 3. Each idea becomes its own item and gets drafted for every platform in the leader's voice, using their past posts as style examples. Requests go out one every 1.5 seconds.
 4. Plain code (no AI) checks every draft for em dashes, hashtags, banned phrases, the compliance terms for the leader's industry, client names that aren't cleared, and the length limit for each platform.
 5. A separate AI request scores each draft from 1 to 10 on how much it sounds like the past posts, with one sentence on what to change.
 6. Drafts that fail a rule or score under 7 get one fix pass, then the rules check runs again. There is never a second fix pass.
-7. Every draft goes to the `Personal brand drafts` sheet with status Waiting for approval, and one digest grouped by idea goes to Slack or Discord.
+7. Every draft goes to the `Personal brand drafts` sheet with status Waiting for approval and its own row_id, and one digest grouped by idea goes to Slack or Discord. Change a row to Approved and [workflow 15](../15-approved-post-publisher) posts it to X or LinkedIn.
 
 Every prompt tells the AI to use only the source text and the leader profile. Anything missing is marked [NEEDS INPUT] for the reviewer to fill.
 
 ## Run it yourself
 - n8n (cloud or self-hosted)
 - An Anthropic API key
-- A Google Sheet with a `Personal brand drafts` tab ([personal-brand-drafts.csv](../../templates/personal-brand-drafts.csv))
+- A Google Sheet with a `Personal brand drafts` tab ([personal-brand-drafts.csv](../../templates/personal-brand-drafts.csv)) and a `Founder prompts` tab ([founder-prompts.csv](../../templates/founder-prompts.csv))
 - A Slack or Discord incoming webhook
 
 A sample submission for a fictional leader is pinned to the form, so **Test workflow** runs on the first click.

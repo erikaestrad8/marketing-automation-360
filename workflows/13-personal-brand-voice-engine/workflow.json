@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 13 Personal brand voice engine\nTurns a leader's raw thinking (a voice note, a podcast transcript, event notes or a rough idea) into LinkedIn, X and Instagram posts in that person's own voice. The AI pulls 3 to 5 ideas from the source, drafts each one per platform using the leader's past posts, and a separate AI request scores how much each draft sounds like them. Plain code checks house rules, industry compliance and length limits. Anything that fails or scores under 7 gets one fix pass. Every draft waits for approval.\n\n**Set up**\n1. Open **Settings**: add your leaders under `leaders`, then fill in the webhook URL and sheet URL.\n2. On all four **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add a tab called `Personal brand drafts`.\n4. Click **Test workflow** to run the pinned sample, or open the form URL and submit your own source.",
-        "height": 420,
+        "content": "## 13 Personal brand voice engine\nTurns a leader's raw thinking (a voice note, a podcast transcript, event notes or a rough idea) into LinkedIn, X and Instagram posts in that person's own voice. The AI pulls 3 to 5 ideas from the source, drafts each one per platform using the leader's past posts, and a separate AI request scores how much each draft sounds like them. Plain code checks house rules, industry compliance and length limits. Anything that fails or scores under 7 gets one fix pass. Every draft waits for approval.\n\nIt also runs every hour on `Founder prompts` rows marked `Ready`. Workflow 14 writes the questions, the leader writes the answer, and only their answer is used as the source.\n\n**Set up**\n1. Open **Settings**: add your leaders under `leaders`, then fill in the webhook URL and sheet URL.\n2. On all four **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add tabs called `Personal brand drafts` and `Founder prompts`, and pick your Google credential on the two queue nodes too.\n4. Click **Test workflow** to run the pinned sample, or open the form URL and submit your own source.",
+        "height": 500,
         "width": 640,
         "color": 5
       },
@@ -92,14 +92,14 @@
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\n\n// Find the leader profile. The name on the form must match a name in Settings (case does not matter).\nconst name = String(f['Leader'] || '').trim();\nconst key = Object.keys(s.leaders).find((k) => k.toLowerCase() === name.toLowerCase());\nif (!key) {\n  throw new Error(`Leader \"${name}\" is not in Settings. Add them under leaders, or use one of: ${Object.keys(s.leaders).join(', ')}`);\n}\nconst leader = s.leaders[key];\n\n// Platforms from the form, or the leader's defaults. Only platforms with rules in Settings are kept.\nconst requested = String(f['Platforms'] || '').trim()\n  ? String(f['Platforms']).split(',')\n  : leader.platforms;\nconst platforms = [];\nrequested.forEach((p) => {\n  const id = Object.keys(s.platform_rules).find((k) => {\n    const label = s.platform_rules[k].label.toLowerCase();\n    const asked = String(p).trim().toLowerCase();\n    return asked === k || asked === label || (k === 'x' && asked === 'twitter');\n  });\n  if (id && !platforms.includes(id)) platforms.push(id);\n});\nif (!platforms.length) {\n  throw new Error(`No supported platforms in \"${f['Platforms']}\". Use: ${Object.values(s.platform_rules).map((r) => r.label).join(', ')}`);\n}\n\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\nconst avoid = [...(leader.topics_to_avoid || []), ...String(f['Anything to avoid'] || '').split('\\n')]\n  .map((t) => t.trim())\n  .filter(Boolean);\n\nconst system = `You find post ideas for ${key}, ${leader.role} at ${leader.company}.\nIndustry: ${leader.industry}\nAudience: ${leader.audience}\nTopics they own: ${leader.topics_they_own.join(', ')}\nTopics to avoid: ${avoid.join('; ') || 'none'}\n\nRules:\n- Use only the source text and the leader profile. Never invent facts, numbers, names, quotes or events.\n- If an idea needs a fact the source does not give, write [NEEDS INPUT: what is missing] in its place.\n- The source quote must be copied word for word from the source text.\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- Reply with JSON only.`;\n\nconst user = `Source type: ${f['Source type'] || 'not given'}\nSource text:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nFind ${s.ideas_min} to ${s.ideas_max} distinct post ideas in the source. If the source only supports fewer, return fewer and say why in notes_for_reviewer.\n\nReturn this JSON:\n{\n  \"ideas\": [\n    {\n      \"core_point\": \"the one thing this post says, in one sentence\",\n      \"angle\": \"why this matters to the leader's audience\",\n      \"hook\": \"an opening line in the leader's voice\",\n      \"source_quote\": \"a short word-for-word quote from the source text\"\n    }\n  ],\n  \"notes_for_reviewer\": \"anything unclear or missing in the source\"\n}`;\n\nreturn [{\n  json: {\n    context: {\n      submitted_at: f['submittedAt'] || new Date().toISOString(),\n      leader: key,\n      source_type: f['Source type'] || '',\n      platforms,\n      avoid,\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 2000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Pick input').first().json;\n\n// Find the leader profile. The name on the form must match a name in Settings (case does not matter).\nconst name = String(f['Leader'] || '').trim();\nconst key = Object.keys(s.leaders).find((k) => k.toLowerCase() === name.toLowerCase());\nif (!key) {\n  throw new Error(`Leader \"${name}\" is not in Settings. Add them under leaders, or use one of: ${Object.keys(s.leaders).join(', ')}`);\n}\nconst leader = s.leaders[key];\n\n// Platforms from the form, or the leader's defaults. Only platforms with rules in Settings are kept.\nconst requested = String(f['Platforms'] || '').trim()\n  ? String(f['Platforms']).split(',')\n  : leader.platforms;\nconst platforms = [];\nrequested.forEach((p) => {\n  const id = Object.keys(s.platform_rules).find((k) => {\n    const label = s.platform_rules[k].label.toLowerCase();\n    const asked = String(p).trim().toLowerCase();\n    return asked === k || asked === label || (k === 'x' && asked === 'twitter');\n  });\n  if (id && !platforms.includes(id)) platforms.push(id);\n});\nif (!platforms.length) {\n  throw new Error(`No supported platforms in \"${f['Platforms']}\". Use: ${Object.values(s.platform_rules).map((r) => r.label).join(', ')}`);\n}\n\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\nconst avoid = [...(leader.topics_to_avoid || []), ...String(f['Anything to avoid'] || '').split('\\n')]\n  .map((t) => t.trim())\n  .filter(Boolean);\n\nconst system = `You find post ideas for ${key}, ${leader.role} at ${leader.company}.\nIndustry: ${leader.industry}\nAudience: ${leader.audience}\nTopics they own: ${leader.topics_they_own.join(', ')}\nTopics to avoid: ${avoid.join('; ') || 'none'}\n\nRules:\n- Use only the source text and the leader profile. Never invent facts, numbers, names, quotes or events.\n- If an idea needs a fact the source does not give, write [NEEDS INPUT: what is missing] in its place.\n- The source quote must be copied word for word from the source text.\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- Reply with JSON only.`;\n\nconst user = `Source type: ${f['Source type'] || 'not given'}\nSource text:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nFind ${s.ideas_min} to ${s.ideas_max} distinct post ideas in the source. If the source only supports fewer, return fewer and say why in notes_for_reviewer.\n\nReturn this JSON:\n{\n  \"ideas\": [\n    {\n      \"core_point\": \"the one thing this post says, in one sentence\",\n      \"angle\": \"why this matters to the leader's audience\",\n      \"hook\": \"an opening line in the leader's voice\",\n      \"source_quote\": \"a short word-for-word quote from the source text\"\n    }\n  ],\n  \"notes_for_reviewer\": \"anything unclear or missing in the source\"\n}`;\n\nreturn [{\n  json: {\n    context: {\n      submitted_at: f['submittedAt'] || new Date().toISOString(),\n      leader: key,\n      source_type: f['Source type'] || '',\n      platforms,\n      avoid,\n    },\n    llm_request: { model: s.anthropic_model, max_tokens: 2000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
       },
       "id": "f482e30f-6c71-44cd-b09f-3e96ed21b683",
       "name": "Build ideas request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        960,
         480
       ]
     },
@@ -130,7 +130,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
+        1200,
         480
       ],
       "retryOnFail": true,
@@ -147,7 +147,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1440,
         480
       ]
     },
@@ -160,21 +160,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
+        1680,
         480
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\n// Plain-language length rule for each platform, built from Settings\nfunction lengthRule(id) {\n  const r = s.platform_rules[id];\n  if (r.max_chars) return `${r.label}: one post under ${r.max_chars + 1} characters.`;\n  if (r.min_words) return `${r.label}: ${r.min_words} to ${r.max_words} words. The first line has to work on its own.`;\n  return `${r.label}: caption under ${r.max_words + 1} words${r.needs_visual ? ', plus a suggested visual' : ''}.`;\n}\n\nconst template = {};\nd.platforms.forEach((id) => {\n  template[id] = s.platform_rules[id].needs_visual\n    ? { text: 'the caption', visual: 'one sentence describing the photo or video to use' }\n    : { text: 'the post' };\n});\n\nconst system = `You write social posts as ${d.leader}, ${leader.role} at ${leader.company}. Write in first person, in their voice.\nAudience: ${leader.audience}\nVoice: ${leader.voice}\nPhrases they use (only when they fit naturally): ${(leader.signature_phrases || []).join('; ') || 'none'}\nSpelling: US English\nTheir past posts. Match the rhythm, length of sentences and word choice:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only the idea, the source quote, the source text and the leader profile below. Never invent facts, numbers, names, clients, quotes or events.\n- If a post needs a fact you do not have, write [NEEDS INPUT: what is missing] in its place.\n- Topics to avoid: ${d.avoid.join('; ') || 'none'}\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${d.platforms.map(lengthRule).join('\\n- ')}\n- Reply with JSON only.`;\n\nconst user = `Idea ${d.idea_number}\nCore point: ${d.core_point}\nAngle for this audience: ${d.angle}\nHook to start from: ${d.hook}\nSource quote: \"${d.source_quote}\"\n\nFull source text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify({ drafts: template, notes_for_reviewer: 'anything you were unsure about' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst f = $('Pick input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\n// Plain-language length rule for each platform, built from Settings\nfunction lengthRule(id) {\n  const r = s.platform_rules[id];\n  if (r.max_chars) return `${r.label}: one post under ${r.max_chars + 1} characters.`;\n  if (r.min_words) return `${r.label}: ${r.min_words} to ${r.max_words} words. The first line has to work on its own.`;\n  return `${r.label}: caption under ${r.max_words + 1} words${r.needs_visual ? ', plus a suggested visual' : ''}.`;\n}\n\nconst template = {};\nd.platforms.forEach((id) => {\n  template[id] = s.platform_rules[id].needs_visual\n    ? { text: 'the caption', visual: 'one sentence describing the photo or video to use' }\n    : { text: 'the post' };\n});\n\nconst system = `You write social posts as ${d.leader}, ${leader.role} at ${leader.company}. Write in first person, in their voice.\nAudience: ${leader.audience}\nVoice: ${leader.voice}\nPhrases they use (only when they fit naturally): ${(leader.signature_phrases || []).join('; ') || 'none'}\nSpelling: US English\nTheir past posts. Match the rhythm, length of sentences and word choice:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only the idea, the source quote, the source text and the leader profile below. Never invent facts, numbers, names, clients, quotes or events.\n- If a post needs a fact you do not have, write [NEEDS INPUT: what is missing] in its place.\n- Topics to avoid: ${d.avoid.join('; ') || 'none'}\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${d.platforms.map(lengthRule).join('\\n- ')}\n- Reply with JSON only.`;\n\nconst user = `Idea ${d.idea_number}\nCore point: ${d.core_point}\nAngle for this audience: ${d.angle}\nHook to start from: ${d.hook}\nSource quote: \"${d.source_quote}\"\n\nFull source text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify({ drafts: template, notes_for_reviewer: 'anything you were unsure about' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 3000, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
       },
       "id": "7eaf9777-94fe-4da2-8745-f3679b800efd",
       "name": "Build draft request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1920,
         480
       ]
     },
@@ -211,7 +211,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1680,
+        2160,
         480
       ],
       "retryOnFail": true,
@@ -228,7 +228,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        2400,
         480
       ]
     },
@@ -241,7 +241,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
+        2640,
         480
       ]
     },
@@ -255,7 +255,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
+        2880,
         480
       ]
     },
@@ -269,7 +269,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        3120,
         480
       ]
     },
@@ -306,7 +306,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2880,
+        3360,
         480
       ],
       "retryOnFail": true,
@@ -323,7 +323,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3120,
+        3600,
         480
       ]
     },
@@ -356,21 +356,21 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        3360,
+        3840,
         480
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// One fix pass only. The fixed draft gets rechecked but never sent back here.\nconst s = $('Settings').first().json;\nconst f = $('Personal brand input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst rules = s.platform_rules[d.platform];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\nconst limit = rules.max_chars\n  ? `under ${rules.max_chars + 1} characters`\n  : rules.min_words\n    ? `${rules.min_words} to ${rules.max_words} words`\n    : `under ${rules.max_words + 1} words`;\n\nconst problems = [...d.qa_issues];\nif (d.voice_score === '' || d.voice_score < s.voice_score_min) {\n  problems.push(`Voice match ${d.voice_score || 'unknown'}/10: ${d.voice_notes}`);\n}\n\nconst system = `You are an editor for ${d.leader}, ${leader.role} at ${leader.company}. Fix the draft so it passes every rule and sounds like their past posts. Keep the meaning. Change as little as possible.\nVoice: ${leader.voice}\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only facts already in the draft or the source text. Never invent facts, numbers, names, clients, quotes or events.\n- Keep any [NEEDS INPUT] markers. If a fix needs a fact you do not have, add [NEEDS INPUT: what is missing].\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${rules.label}: ${limit}.\n- Reply with JSON only.`;\n\nconst user = `Problems found:\n- ${problems.join('\\n- ')}\n\nDraft for ${rules.label}:\n\"\"\"\n${d.draft}\n\"\"\"\n${rules.needs_visual ? `Suggested visual: ${d.visual}\\n` : ''}\nSource text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify(rules.needs_visual\n    ? { text: 'the fixed caption', visual: 'the suggested visual', what_changed: 'one sentence' }\n    : { text: 'the fixed post', what_changed: 'one sentence' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+        "jsCode": "// One fix pass only. The fixed draft gets rechecked but never sent back here.\nconst s = $('Settings').first().json;\nconst f = $('Pick input').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\nconst rules = s.platform_rules[d.platform];\nconst compliance = s.compliance_rules[leader.industry] || { rules: [], banned_terms: [] };\n\nconst limit = rules.max_chars\n  ? `under ${rules.max_chars + 1} characters`\n  : rules.min_words\n    ? `${rules.min_words} to ${rules.max_words} words`\n    : `under ${rules.max_words + 1} words`;\n\nconst problems = [...d.qa_issues];\nif (d.voice_score === '' || d.voice_score < s.voice_score_min) {\n  problems.push(`Voice match ${d.voice_score || 'unknown'}/10: ${d.voice_notes}`);\n}\n\nconst system = `You are an editor for ${d.leader}, ${leader.role} at ${leader.company}. Fix the draft so it passes every rule and sounds like their past posts. Keep the meaning. Change as little as possible.\nVoice: ${leader.voice}\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nRules:\n- Use only facts already in the draft or the source text. Never invent facts, numbers, names, clients, quotes or events.\n- Keep any [NEEDS INPUT] markers. If a fix needs a fact you do not have, add [NEEDS INPUT: what is missing].\n- ${compliance.rules.join('\\n- ') || 'No extra industry rules.'}\n- ${s.house_rules.join('\\n- ')}\n- Never use these phrases: ${s.banned_phrases.join(', ')}\n- ${rules.label}: ${limit}.\n- Reply with JSON only.`;\n\nconst user = `Problems found:\n- ${problems.join('\\n- ')}\n\nDraft for ${rules.label}:\n\"\"\"\n${d.draft}\n\"\"\"\n${rules.needs_visual ? `Suggested visual: ${d.visual}\\n` : ''}\nSource text, for facts only:\n\"\"\"\n${f['Source text']}\n\"\"\"\n\nReturn this JSON:\n${JSON.stringify(rules.needs_visual\n    ? { text: 'the fixed caption', visual: 'the suggested visual', what_changed: 'one sentence' }\n    : { text: 'the fixed post', what_changed: 'one sentence' }, null, 2)}`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
       },
       "id": "44b7d0be-6371-4ec7-b4a1-f16d335db831",
       "name": "Build fix request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3600,
+        4080,
         680
       ]
     },
@@ -407,7 +407,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3840,
+        4320,
         680
       ],
       "retryOnFail": true,
@@ -424,7 +424,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4080,
+        4560,
         680
       ]
     },
@@ -438,21 +438,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4320,
+        4800,
         680
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// One sheet row per draft. Every draft waits for a person to approve it.\nconst d = $json;\n\nlet rule_check = d.qa_pass ? 'Passed' : `Needs a human edit: ${(d.qa_issues || []).join('; ')}`;\nif (d.has_gaps) rule_check += ' (has [NEEDS INPUT] to fill)';\n\nconst notes = [d.voice_notes];\nif (d.fix_pass) notes.push(`Fix pass applied${d.fix_notes ? `: ${d.fix_notes}` : ''}. Score is from before the fix.`);\n\nreturn {\n  json: {\n    submitted_at: d.submitted_at,\n    leader: d.leader,\n    source_type: d.source_type,\n    idea: `${d.idea_number}. ${d.core_point}`,\n    hook: d.hook,\n    source_quote: d.source_quote,\n    platform: d.platform_label,\n    draft: d.visual ? `${d.draft}\\n\\nSuggested visual: ${d.visual}` : d.draft,\n    voice_score: d.voice_score,\n    voice_notes: notes.filter(Boolean).join(' '),\n    rule_check,\n    status: 'Waiting for approval',\n  },\n};\n"
+        "jsCode": "// One sheet row per draft. Every draft waits for a person to approve it.\nconst d = $json;\n\nlet rule_check = d.qa_pass ? 'Passed' : `Needs a human edit: ${(d.qa_issues || []).join('; ')}`;\nif (d.has_gaps) rule_check += ' (has [NEEDS INPUT] to fill)';\n\nconst notes = [d.voice_notes];\nif (d.fix_pass) notes.push(`Fix pass applied${d.fix_notes ? `: ${d.fix_notes}` : ''}. Score is from before the fix.`);\n\n// A stable ID per draft, so workflow 15 can update this exact row after posting\nconst stamp = String(d.submitted_at || '').replace(/\\D/g, '').slice(0, 14) || String(Date.now());\nconst row_id = `pb-${stamp}-${d.idea_number}-${d.platform}`;\n\nreturn {\n  json: {\n    row_id,\n    submitted_at: d.submitted_at,\n    leader: d.leader,\n    source_type: d.source_type,\n    idea: `${d.idea_number}. ${d.core_point}`,\n    hook: d.hook,\n    source_quote: d.source_quote,\n    platform: d.platform_label,\n    draft: d.visual ? `${d.draft}\\n\\nSuggested visual: ${d.visual}` : d.draft,\n    voice_score: d.voice_score,\n    voice_notes: notes.filter(Boolean).join(' '),\n    rule_check,\n    status: 'Waiting for approval',\n    // Filled in by workflow 15 once the post is live\n    post_url: '',\n  },\n};\n"
       },
       "id": "75d25fe1-b153-402c-9b59-56b064be3f00",
       "name": "Prepare rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4560,
+        5040,
         480
       ]
     },
@@ -482,7 +482,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        4800,
+        5280,
         480
       ]
     },
@@ -495,7 +495,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4560,
+        5040,
         300
       ]
     },
@@ -513,8 +513,112 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4800,
+        5280,
         300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        700
+      ],
+      "id": "9d62c7eb-309f-4789-9dfc-873b81bf5a5e"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Founder prompts",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "0361c270-1910-491a-8912-1a250a61163d",
+      "name": "Read founder prompts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        480
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// The source comes from the form, or from a Founder prompts row the leader answered and marked Ready.\n// Workflow 14 writes the questions; only the leader's own answer is used as the source.\nif ($('Personal brand input').isExecuted) {\n  return [{ json: { ...$('Personal brand input').first().json, queue_row_id: '' } }];\n}\nconst leaders = Object.keys($('Settings').first().json.leaders || {}).map((k) => k.toLowerCase());\nconst row = $('Read founder prompts').all()\n  .map((i) => i.json)\n  .find((r) => r.row_id && String(r.source_text || '').trim() && String(r.status || '').trim().toLowerCase() === 'ready'\n    && leaders.includes(String(r.leader || '').trim().toLowerCase())); // rows for leaders not in Settings are left alone\nif (!row) return []; // nothing ready: the run stops here\n\nreturn [{\n  json: {\n    'Leader': row.leader || '',\n    'Source type': row.source_type || 'Rough idea',\n    'Source text': `Question: ${row.prompt}\\n\\nAnswer in the leader's words:\\n${String(row.source_text).trim()}`,\n    'Platforms': row.platforms || '',\n    'Anything to avoid': row.avoid || '',\n    submittedAt: new Date().toISOString(),\n    queue_row_id: row.row_id,\n  },\n}];\n"
+      },
+      "id": "2a845bc1-3eca-4ad9-ae07-a18cf196a42d",
+      "name": "Pick input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Close the Founder prompts row this run came from. Form runs have no queue row.\nconst input = $('Pick input').first().json;\nif (!input.queue_row_id) return [];\nreturn [{ json: { row_id: input.queue_row_id, status: `Done ${new Date().toISOString().slice(0, 10)}: drafts in Personal brand drafts` } }];\n"
+      },
+      "id": "5198121f-4fef-4789-a375-1fbd314df284",
+      "name": "Queue row done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5520,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Founder prompts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_id"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "97d38451-1422-4db7-877f-2a725360a9f0",
+      "name": "Update founder prompts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5760,
+        680
       ]
     }
   ],
@@ -534,7 +638,7 @@
       "main": [
         [
           {
-            "node": "Build ideas request",
+            "node": "Read founder prompts",
             "type": "main",
             "index": 0
           }
@@ -761,6 +865,61 @@
         [
           {
             "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read founder prompts": {
+      "main": [
+        [
+          {
+            "node": "Pick input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick input": {
+      "main": [
+        [
+          {
+            "node": "Build ideas request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save drafts to Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Queue row done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue row done": {
+      "main": [
+        [
+          {
+            "node": "Update founder prompts",
             "type": "main",
             "index": 0
           }
