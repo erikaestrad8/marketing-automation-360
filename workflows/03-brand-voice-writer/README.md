@@ -27,7 +27,8 @@ flowchart LR
   n12["Format message"]
   n13["Send to Slack or Discord"]
   n14["Save drafts to Google Sheet"]
-  n0 --> n1
+  n15["Shared settings"]
+  n0 --> n15
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -42,6 +43,7 @@ flowchart LR
   n11 --> n12
   n11 --> n14
   n12 --> n13
+  n15 --> n1
 ```
 
 1. A form collects the topic, key facts, link and call to action.
@@ -54,15 +56,14 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Drafts` tab ([drafts.csv](../../templates/drafts.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `brand`: name, audience, voice, spelling and example posts
-- `house_rules` and `banned_phrases`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Minutes from brief to approved drafts
