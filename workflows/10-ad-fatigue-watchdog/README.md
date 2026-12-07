@@ -12,29 +12,29 @@ Ad fatigue creeps in slowly. By the time someone notices in the ads manager, a w
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every day 8am"])
-  n2["Settings"]
-  n3["Read ad performance"]
-  n4["Find tired ads"]
-  n5["Build request"]
-  n6{{"Ask AI"}}
-  n7["Read AI reply"]
-  n8["Format alert"]
-  n9["Send to Slack or Discord"]
-  n10["Prepare refresh row"]
-  n11["Save to Ad refresh"]
-  n0 --> n2
+  n0(["Every day 8am"])
+  n1["Settings"]
+  n2["Read ad performance"]
+  n3["Find tired ads"]
+  n4["Build request"]
+  n5{{"Ask AI"}}
+  n6["Read AI reply"]
+  n7["Format alert"]
+  n8["Send to Slack or Discord"]
+  n9["Prepare refresh row"]
+  n10["Save to Ad refresh"]
+  n11["Shared settings"]
+  n0 --> n11
   n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
   n5 --> n6
   n6 --> n7
+  n6 --> n9
   n7 --> n8
-  n7 --> n10
-  n8 --> n9
-  n10 --> n11
+  n9 --> n10
+  n11 --> n1
 ```
 
 1. Every morning it reads daily ad results from a sheet. Any ads platform export works.
@@ -49,15 +49,15 @@ flowchart LR
 - A Google Sheet with these tabs:
   - `Ad performance` (input): [ad-performance.csv](../../templates/ad-performance.csv)
   - `Ad refresh` (output): [ad-refresh.csv](../../templates/ad-refresh.csv)
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `thresholds`: fatigue drop, click rate floor, max cost per conversion, minimum impressions
-- `brand_voice` and `house_rules`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+- `brand_voice`
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Days from fatigue starting to new creative going live
