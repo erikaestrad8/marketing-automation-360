@@ -1,0 +1,124 @@
+{
+  "name": "00 Notify",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 00 Notify\nPosts every workflow's messages to Slack or Discord. Workflows hand it plain text with **bold** marked the standard way; it converts bold for Slack and splits long messages for Discord's 2,000 character limit.\n\n**Set up**\n1. Import this workflow first and save it.\n2. Open **Settings**: set `notify_platform` to `slack` or `discord` and paste that channel's incoming webhook URL. This is the only place the webhook lives.",
+        "height": 300,
+        "width": 560,
+        "color": 5
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "id": "d68554c8-86dc-4a24-88ab-dc6813a5550d"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "c9b1827a-0a76-4cec-a41b-9665224e03fc"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The one place the Slack or Discord webhook lives\nreturn [{\n  json: {\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n  },\n}];\n"
+      },
+      "id": "f2cc49ad-6792-4887-ae52-eee387b0fa69",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflows send plain text with **bold**. Slack wants *bold*; Discord caps a message at 2,000 characters.\nconst s = $('Settings').first().json;\nconst texts = $('When called by another workflow').all()\n  .map((i) => i.json.notify_text)\n  .filter((t) => typeof t === 'string' && t.trim());\n\nconst out = [];\ntexts.forEach((raw) => {\n  if (s.notify_platform !== 'discord') {\n    out.push({ json: { body: { text: raw.replace(/\\*\\*([^*\\n]+)\\*\\*/g, '*$1*') } } });\n    return;\n  }\n  let rest = raw;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    out.push({ json: { body: { content: rest.slice(0, cut) } } });\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n});\nreturn out;\n"
+      },
+      "id": "32cdd3da-89db-4308-86f4-210502571f9e",
+      "name": "Split into messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "name": "Send to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "id": "0f349f4d-fdcc-4a7e-acb1-fff51fbf1edf"
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Split into messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into messages": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
