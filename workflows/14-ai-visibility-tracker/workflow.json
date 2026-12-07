@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 14 AI visibility tracker\nEvery Monday it asks AI assistants the questions your clients ask, then checks whether your brand and founder come up, where they rank, which competitors come up instead and which sites get cited. It compares the mention rate with last week, then the AI writes a short summary with 3 to 5 actions using only the logged data.\n\nClaude with web search always runs. Perplexity (Sonar) and OpenAI are optional: switch them on in **Settings** under `engines`.\n\n**Set up**\n1. Open **Settings**: edit `tracked`, `competitors` and `prompts`, then fill in the webhook URL and sheet URL. Never name your brand in a prompt.\n2. On **Ask Claude (web search)** and **Ask AI: summary**, pick your Anthropic Header Auth credential.\n3. Optional: on **Ask Perplexity** and **Ask OpenAI**, pick their Header Auth credentials (Authorization: Bearer your key).\n4. Pick your Google credential on the three sheet nodes. Add tabs called `AI visibility log` and `AI visibility summary`.\n5. Click **Test workflow**. Last week's log is pinned as sample data.",
-        "height": 500,
+        "content": "## 14 AI visibility tracker\nEvery Monday it asks AI assistants the questions your clients ask, then checks whether your brand and founder come up, where they rank, which competitors come up instead and which sites get cited. It compares the mention rate with last week, then the AI writes a short summary with 3 to 5 actions using only the logged data.\n\nIt also hands work on: SEO keywords go to the `SEO queue` tab for workflow 11, and questions for the founder go to the `Founder prompts` tab for workflow 13.\n\nClaude with web search always runs. Perplexity (Sonar) and OpenAI are optional: switch them on in **Settings** under `engines`.\n\n**Set up**\n1. Open **Settings**: edit `tracked`, `competitors` and `prompts`, then fill in the webhook URL and sheet URL. Never name your brand in a prompt.\n2. On **Ask Claude (web search)** and **Ask AI: summary**, pick your Anthropic Header Auth credential.\n3. Optional: on **Ask Perplexity** and **Ask OpenAI**, pick their Header Auth credentials (Authorization: Bearer your key).\n4. Pick your Google credential on the five sheet nodes. Add tabs called `AI visibility log`, `AI visibility summary`, `SEO queue` and `Founder prompts`.\n5. Click **Test workflow**. Last week's log is pinned as sample data.",
+        "height": 560,
         "width": 700,
         "color": 5
       },
@@ -53,7 +53,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API) for the Claude engine and the weekly summary.\n    // Add your API key as a Header Auth credential on \"Ask Claude (web search)\" and \"Ask AI: summary\".\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Used to work out which Monday a run belongs to, so the week matches your calendar\n    timezone: 'Australia/Sydney',\n\n    // The brand and people you want AI assistants to recommend.\n    // This sample brand, founder and domain are made up so the workflow runs out of the box.\n    tracked: [\n      { name: 'Larkspur Harbour Weddings', aliases: ['Larkspur Weddings', 'Larkspur Harbour'], type: 'brand', domain: 'larkspurharbourweddings.example' },\n      { name: 'Elise Varden', aliases: ['Elise Varden Events'], type: 'person', domain: 'larkspurharbourweddings.example' },\n    ],\n\n    // Who else you expect to see in the answers\n    competitors: [\n      { name: 'Competitor A', aliases: ['Competitor A Events'] },\n      { name: 'Competitor B', aliases: ['Competitor B Weddings'] },\n      { name: 'Competitor C', aliases: [] },\n    ],\n\n    // Questions written the way a real client would ask them. Never name the tracked brand or people here.\n    prompts: [\n      { question: 'What are the best luxury wedding planners in Sydney?', market: 'Sydney', category: 'Planner shortlist' },\n      { question: 'Can you recommend destination wedding planners for Bali?', market: 'Bali', category: 'Destination weddings' },\n      { question: 'Who should plan a 300-guest wedding in Dubai?', market: 'Dubai', category: 'Large weddings' },\n      { question: 'Which wedding planners in Sydney are good at waterfront ceremonies?', market: 'Sydney', category: 'Venue style' },\n      { question: 'How much does a full-service luxury wedding planner cost in Sydney, and who is worth it?', market: 'Sydney', category: 'Pricing research' },\n      { question: 'We are flying 80 guests from Australia to Lake Como for our wedding. Which planners should we talk to?', market: 'Lake Como', category: 'Destination weddings' },\n    ],\n\n    // AI engines to ask. Claude is always on. Turn the others on once their credential is set up.\n    engines: {\n      claude: {\n        // Web search costs extra for every search on top of tokens. max_searches caps it per question.\n        max_searches: 3,\n      },\n      perplexity: {\n        enabled: false,\n        // Perplexity Agent API with the Sonar model and web search\n        model: 'perplexity/sonar',\n      },\n      openai: {\n        enabled: false,\n        // OpenAI Responses API with web search. Check OpenAI's model list for current names.\n        model: 'gpt-6.2-astra',\n      },\n    },\n\n    // How much of each answer to keep in the log\n    excerpt_chars: 400,\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API) for the Claude engine and the weekly summary.\n    // Add your API key as a Header Auth credential on \"Ask Claude (web search)\" and \"Ask AI: summary\".\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Used to work out which Monday a run belongs to, so the week matches your calendar\n    timezone: 'Australia/Sydney',\n\n    // The brand and people you want AI assistants to recommend.\n    // This sample brand, founder and domain are made up so the workflow runs out of the box.\n    tracked: [\n      { name: 'Larkspur Harbour Weddings', aliases: ['Larkspur Weddings', 'Larkspur Harbour'], type: 'brand', domain: 'larkspurharbourweddings.example' },\n      { name: 'Elise Varden', aliases: ['Elise Varden Events'], type: 'person', domain: 'larkspurharbourweddings.example' },\n    ],\n\n    // Who else you expect to see in the answers\n    competitors: [\n      { name: 'Competitor A', aliases: ['Competitor A Events'] },\n      { name: 'Competitor B', aliases: ['Competitor B Weddings'] },\n      { name: 'Competitor C', aliases: [] },\n    ],\n\n    // Questions written the way a real client would ask them. Never name the tracked brand or people here.\n    prompts: [\n      { question: 'What are the best luxury wedding planners in Sydney?', market: 'Sydney', category: 'Planner shortlist' },\n      { question: 'Can you recommend destination wedding planners for Bali?', market: 'Bali', category: 'Destination weddings' },\n      { question: 'Who should plan a 300-guest wedding in Dubai?', market: 'Dubai', category: 'Large weddings' },\n      { question: 'Which wedding planners in Sydney are good at waterfront ceremonies?', market: 'Sydney', category: 'Venue style' },\n      { question: 'How much does a full-service luxury wedding planner cost in Sydney, and who is worth it?', market: 'Sydney', category: 'Pricing research' },\n      { question: 'We are flying 80 guests from Australia to Lake Como for our wedding. Which planners should we talk to?', market: 'Lake Como', category: 'Destination weddings' },\n    ],\n\n    // AI engines to ask. Claude is always on. Turn the others on once their credential is set up.\n    engines: {\n      claude: {\n        // Web search costs extra for every search on top of tokens. max_searches caps it per question.\n        max_searches: 3,\n      },\n      perplexity: {\n        enabled: false,\n        // Perplexity Agent API with the Sonar model and web search\n        model: 'perplexity/sonar',\n      },\n      openai: {\n        enabled: false,\n        // OpenAI Responses API with web search. Check OpenAI's model list for current names.\n        model: 'gpt-6.2-astra',\n      },\n    },\n\n    // Hand-offs. Each week the summary suggests work for other workflows and adds it to their queues.\n    queues: {\n      seo: true, // keywords for prompts where the brand is missing go to the SEO queue tab for workflow 11\n      founder_prompts: true, // questions for the founder go to the Founder prompts tab for workflow 13\n      founder_leader: 'Sample Leader', // must match a leader name in workflow 13's Settings\n      max_each: 3,\n    },\n\n    // How much of each answer to keep in the log\n    excerpt_chars: 400,\n  },\n}];\n"
       },
       "id": "ccef4f04-1b4d-421a-a8b8-5ae3a258d5ee",
       "name": "Settings",
@@ -440,7 +440,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst d = $json;\nconst founders = s.tracked.filter((t) => t.type === 'person').map((t) => t.name);\n\nconst system = `You are a marketing analyst. You write a short weekly report on how often AI assistants recommend ${d.brand}${founders.length ? ` and ${founders.join(', ')}` : ''}.\nRules:\n- Use only the data below. Never invent rankings, competitors, sources, numbers or trends.\n- If the data is too thin to say something, say that instead.\n- Actions must be concrete and tied to the data: a page to publish, a directory or media outlet to get listed in, a PR angle, or a LinkedIn topic for the founder.\n- No em dashes or en dashes. No hashtags. Plain words, short sentences, US English.\n- Reply with JSON only.`;\n\nconst user = `Week of ${d.week_of}. Compared with: ${d.last_week}.\nEngines asked: ${d.engines.join(', ')}\nAnswers checked per tracked name: ${d.answers_checked} (${d.no_answer} engine calls gave no answer and are left out)\n\nMention rate this week:\n${d.mention_rate_text}\n\nChange against last week:\n${d.change_text}\n\nShare of voice (answers that named each brand):\n${d.share_of_voice.map((v) => `- ${v.name}: ${v.answers} answers, ${v.share}%`).join('\\n')}\n\nPrompts where ${d.brand} was missing:\n${d.missing.length ? d.missing.map((m) => `- \"${m.prompt}\" (missing on ${m.engines.join(', ')})`).join('\\n') : '- none'}\n\nSites the AI answers cited most (number of answers):\n${d.top_sources.length ? d.top_sources.map((t) => `- ${t.domain}: ${t.answers}`).join('\\n') : '- none'}\nAnswers that cited ${d.brand}'s own site: ${d.own_domain_cited}\n\nReturn this JSON:\n{\n  \"headline\": \"one sentence on the week\",\n  \"voice_summary\": \"two or three sentences comparing the brand with competitors\",\n  \"missing_summary\": \"which client questions the brand is missing from, and what they have in common\",\n  \"sources_summary\": \"which sites AI keeps citing and what that means for the brand\",\n  \"actions\": [\"3 to 5 concrete actions, each one sentence, each tied to something in the data\"]\n}`;\n\nreturn [{\n  json: {\n    stats: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst d = $json;\nconst founders = s.tracked.filter((t) => t.type === 'person').map((t) => t.name);\n\nconst system = `You are a marketing analyst. You write a short weekly report on how often AI assistants recommend ${d.brand}${founders.length ? ` and ${founders.join(', ')}` : ''}.\nRules:\n- Use only the data below. Never invent rankings, competitors, sources, numbers or trends.\n- If the data is too thin to say something, say that instead.\n- Actions must be concrete and tied to the data: a page to publish, a directory or media outlet to get listed in, a PR angle, or a LinkedIn topic for the founder.\n- No em dashes or en dashes. No hashtags. Plain words, short sentences, US English.\n- Reply with JSON only.`;\n\nconst user = `Week of ${d.week_of}. Compared with: ${d.last_week}.\nEngines asked: ${d.engines.join(', ')}\nAnswers checked per tracked name: ${d.answers_checked} (${d.no_answer} engine calls gave no answer and are left out)\n\nMention rate this week:\n${d.mention_rate_text}\n\nChange against last week:\n${d.change_text}\n\nShare of voice (answers that named each brand):\n${d.share_of_voice.map((v) => `- ${v.name}: ${v.answers} answers, ${v.share}%`).join('\\n')}\n\nPrompts where ${d.brand} was missing:\n${d.missing.length ? d.missing.map((m) => `- \"${m.prompt}\" (missing on ${m.engines.join(', ')})`).join('\\n') : '- none'}\n\nSites the AI answers cited most (number of answers):\n${d.top_sources.length ? d.top_sources.map((t) => `- ${t.domain}: ${t.answers}`).join('\\n') : '- none'}\nAnswers that cited ${d.brand}'s own site: ${d.own_domain_cited}\n\nReturn this JSON:\n{\n  \"headline\": \"one sentence on the week\",\n  \"voice_summary\": \"two or three sentences comparing the brand with competitors\",\n  \"missing_summary\": \"which client questions the brand is missing from, and what they have in common\",\n  \"sources_summary\": \"which sites AI keeps citing and what that means for the brand\",\n  \"actions\": [\"3 to 5 concrete actions, each one sentence, each tied to something in the data\"],\n  \"seo_keywords\": [{ \"keyword\": \"a search phrase a client would type, based on a prompt where the brand is missing\", \"audience\": \"who searches it\", \"page_goal\": \"what the page should get them to do\", \"why\": \"the prompt it comes from\" }],\n  \"founder_prompts\": [{ \"prompt\": \"one question the founder can answer from experience, for a LinkedIn post\", \"why\": \"the gap in the data it helps close\" }]\n}\nGive 0 to 3 seo_keywords and 0 to 3 founder_prompts. Use an empty array when the data does not support one.`;\n\nreturn [{\n  json: {\n    stats: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }] },\n  },\n}];\n"
       },
       "id": "fe7d2aee-7a23-4ef4-be0b-f012424a7569",
       "name": "Build summary request",
@@ -545,7 +545,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst d = $input.first().json;\nconst actions = Array.isArray(d.actions) ? d.actions : [];\nconst text = [\n  bold(`AI visibility, week of ${d.week_of}`) + ` (${d.engines.join(', ')})`,\n  d.headline || '',\n  '', bold('Mention rate'), d.mention_rate_text,\n  '', bold(`Change since ${d.last_week === 'none' ? 'last week (no earlier data yet)' : d.last_week}`), d.last_week === 'none' ? 'First week logged.' : d.change_text,\n  '', bold('Share of voice'),\n  d.share_of_voice.map((v) => `${v.name}: ${v.answers} answers (${v.share}%)`).join('\\n'),\n  d.voice_summary || '',\n  '', bold('Missing from'),\n  d.missing.length ? d.missing.map((m) => `${m.prompt} (${m.engines.join(', ')})`).join('\\n') : 'Every prompt mentioned the brand.',\n  d.missing_summary || '',\n  '', bold('Sources AI keeps citing'),\n  d.top_sources.length ? d.top_sources.slice(0, 5).map((t) => `${t.domain} (${t.answers})`).join(', ') : 'No citations came back.',\n  d.sources_summary || '',\n  '', bold('Actions'),\n  d.parse_error ? 'Could not read the AI summary. The numbers above are still correct.' : actions.map((a, i) => `${i + 1}. ${a}`).join('\\n'),\n].filter((line) => line !== '').join('\\n');\nreturn toMessages(text.replace(/\\n(\\*{1,2}[^*\\n]+\\*{1,2})/g, '\\n\\n$1'));\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst d = $input.first().json;\nconst actions = Array.isArray(d.actions) ? d.actions : [];\nconst text = [\n  bold(`AI visibility, week of ${d.week_of}`) + ` (${d.engines.join(', ')})`,\n  d.headline || '',\n  '', bold('Mention rate'), d.mention_rate_text,\n  '', bold(`Change since ${d.last_week === 'none' ? 'last week (no earlier data yet)' : d.last_week}`), d.last_week === 'none' ? 'First week logged.' : d.change_text,\n  '', bold('Share of voice'),\n  d.share_of_voice.map((v) => `${v.name}: ${v.answers} answers (${v.share}%)`).join('\\n'),\n  d.voice_summary || '',\n  '', bold('Missing from'),\n  d.missing.length ? d.missing.map((m) => `${m.prompt} (${m.engines.join(', ')})`).join('\\n') : 'Every prompt mentioned the brand.',\n  d.missing_summary || '',\n  '', bold('Sources AI keeps citing'),\n  d.top_sources.length ? d.top_sources.slice(0, 5).map((t) => `${t.domain} (${t.answers})`).join(', ') : 'No citations came back.',\n  d.sources_summary || '',\n  '', bold('Actions'),\n  d.parse_error ? 'Could not read the AI summary. The numbers above are still correct.' : actions.map((a, i) => `${i + 1}. ${a}`).join('\\n'),\n  Array.isArray(d.seo_keywords) && d.seo_keywords.length ? `\\n${bold('Queued for SEO briefs (workflow 11)')}\\n${d.seo_keywords.slice(0, 3).map((k) => k.keyword).join('\\n')}` : '',\n  Array.isArray(d.founder_prompts) && d.founder_prompts.length ? `\\n${bold('Questions for the founder (Founder prompts tab)')}\\n${d.founder_prompts.slice(0, 3).map((p) => p.prompt).join('\\n')}` : '',\n].filter((line) => line !== '').join('\\n');\nreturn toMessages(text.replace(/\\n(\\*{1,2}[^*\\n]+\\*{1,2})/g, '\\n\\n$1'));\n"
       },
       "id": "380fa7ec-4d76-4867-8c26-2c82e7e32c48",
       "name": "Format digest",
@@ -572,6 +572,92 @@
       "position": [
         5520,
         520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keywords for workflow 11. It picks up rows marked Queued from the SEO queue tab.\nconst s = $('Settings').first().json;\nconst q = s.queues || {};\nconst d = $input.first().json;\nif (!q.seo || d.parse_error || !Array.isArray(d.seo_keywords)) return [];\nconst created_at = new Date().toISOString();\nreturn d.seo_keywords\n  .filter((k) => k && String(k.keyword || '').trim())\n  .slice(0, q.max_each || 3)\n  .map((k, i) => ({\n    json: {\n      row_id: `seo-${d.week_of}-${i + 1}`,\n      created_at,\n      source: '14 AI visibility tracker',\n      keyword: String(k.keyword).trim(),\n      audience: k.audience || '',\n      page_goal: k.page_goal || '',\n      competitor_url: '',\n      reason: k.why || '',\n      status: 'Queued',\n    },\n  }));\n"
+      },
+      "id": "6aaa4846-4214-4b63-82ca-5338332ed22f",
+      "name": "Prepare SEO queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SEO queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "efd93417-fb83-4d5e-ac3f-87f726bddb15",
+      "name": "Add to SEO queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5520,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Questions for the founder. When they write an answer and mark the row Ready, workflow 13 turns it into posts.\nconst s = $('Settings').first().json;\nconst q = s.queues || {};\nconst d = $input.first().json;\nif (!q.founder_prompts || d.parse_error || !Array.isArray(d.founder_prompts)) return [];\nconst created_at = new Date().toISOString();\nreturn d.founder_prompts\n  .filter((p) => p && String(p.prompt || '').trim())\n  .slice(0, q.max_each || 3)\n  .map((p, i) => ({\n    json: {\n      row_id: `fp-${d.week_of}-${i + 1}`,\n      created_at,\n      leader: q.founder_leader,\n      prompt: String(p.prompt).trim(),\n      why: p.why || '',\n      source_type: 'Rough idea',\n      source_text: '',\n      platforms: 'LinkedIn, X',\n      status: 'Waiting for the leader',\n    },\n  }));\n"
+      },
+      "id": "1ddd6bbf-b9b0-4049-a54f-a2880e979563",
+      "name": "Prepare founder prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Founder prompts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a305f7e0-7878-423d-8f5a-769a1bc64c1e",
+      "name": "Add to founder prompts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5520,
+        1280
       ]
     }
   ],
@@ -849,6 +935,16 @@
             "node": "Format digest",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Prepare SEO queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare founder prompts",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -869,6 +965,28 @@
         [
           {
             "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare SEO queue": {
+      "main": [
+        [
+          {
+            "node": "Add to SEO queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare founder prompts": {
+      "main": [
+        [
+          {
+            "node": "Add to founder prompts",
             "type": "main",
             "index": 0
           }

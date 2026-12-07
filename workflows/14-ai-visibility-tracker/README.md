@@ -40,6 +40,10 @@ flowchart LR
   n25["Save to AI visibility summary"]
   n26["Format digest"]
   n27["Send to Slack or Discord"]
+  n28["Prepare SEO queue"]
+  n29["Add to SEO queue"]
+  n30["Prepare founder prompts"]
+  n31["Add to founder prompts"]
   n0 --> n2
   n1 --> n2
   n2 --> n3
@@ -67,8 +71,12 @@ flowchart LR
   n22 --> n23
   n23 --> n24
   n23 --> n26
+  n23 --> n28
+  n23 --> n30
   n24 --> n25
   n26 --> n27
+  n28 --> n29
+  n30 --> n31
 ```
 
 1. It runs every Monday at 9am, or whenever I trigger it by hand.
@@ -83,6 +91,7 @@ flowchart LR
 6. Code works out this week's mention rate per name and per engine, and the change against the most recent earlier week in the log.
 7. The AI writes a short summary from the logged numbers only: share of voice against competitors, the prompts where the brand is missing, the sites AI keeps citing, and 3 to 5 concrete actions.
 8. Every answer goes to the `AI visibility log` tab, the weekly numbers go to `AI visibility summary`, and a digest goes to Slack or Discord.
+9. It hands work on. Up to 3 SEO keywords for prompts where the brand is missing go to the `SEO queue` tab, and [workflow 11](../11-seo-content-brief-builder) turns each into a brief. Up to 3 questions for the founder go to the `Founder prompts` tab; once the founder answers one, [workflow 13](../13-personal-brand-voice-engine) turns it into posts.
 
 A failed engine call is logged as "No answer" and left out of the mention rate, so one timeout doesn't look like a drop in visibility.
 
@@ -93,6 +102,8 @@ A failed engine call is logged as "No answer" and left out of the mention rate, 
 - A Google Sheet with these tabs:
   - `AI visibility log` (input and output): [ai-visibility-log.csv](../../templates/ai-visibility-log.csv)
   - `AI visibility summary` (output): [ai-visibility-summary.csv](../../templates/ai-visibility-summary.csv)
+  - `SEO queue` (output): [seo-queue.csv](../../templates/seo-queue.csv)
+  - `Founder prompts` (output): [founder-prompts.csv](../../templates/founder-prompts.csv)
 - A Slack or Discord incoming webhook
 
 The sample brand, founder and competitors are made up, and last week's log is pinned as sample data, so **Test workflow** runs on the first click.
@@ -105,6 +116,7 @@ All settings live in the **Settings** node at the start:
 - `prompts`: questions written the way a real client would ask them, each with a market and a category. Never name the brand in a prompt. The workflow stops with an error if one does.
 - `engines`: `max_searches` for Claude, plus an on/off switch and model for Perplexity and OpenAI
 - `timezone`: so each run is filed under the right Monday
+- `queues`: turn the SEO and founder hand-offs on or off, and set `founder_leader` to a leader in workflow 13's Settings
 - `notify_platform`, `notify_webhook_url` and `sheet_url`
 - `anthropic_model` to switch models
 
