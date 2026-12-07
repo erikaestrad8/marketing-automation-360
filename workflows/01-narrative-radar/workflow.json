@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 01 Narrative radar\nEvery Monday it reads industry news and competitor mentions from the last 7 days, then sends the team a short brief: what moved, why it matters and what to post about.\n\n**Set up**\n1. Open **Settings**: add your feeds, keywords, competitors, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Radar`.\n4. Click **Test workflow**.",
-        "height": 320,
+        "content": "## 01 Narrative radar\nEvery Monday it reads industry news and competitor mentions from the last 7 days, then sends the team a short brief: what moved, why it matters and what to post about.\n\nThe top 3 content angles also become Calendar briefs for workflow 04, so they get drafted, approved and posted.\n\n**Set up**\n1. Open **Settings**: add your feeds, keywords, competitors, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet** and **Add briefs to calendar**, pick your Google credential. Add a tab called `Radar`.\n4. Click **Test workflow**.",
+        "height": 360,
         "width": 560,
         "color": 5
       },
@@ -53,7 +53,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_context: 'a self-custody crypto wallet and card brand for everyday users in Asia and Europe',\n    lookback_days: 7,\n    max_articles: 40,\n\n    // Industry feeds. Any RSS link works.\n    feeds: [\n      { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },\n      { name: 'Decrypt', url: 'https://decrypt.co/feed' },\n    ],\n\n    // Each keyword and competitor becomes a Google News search feed\n    keywords: ['self-custody wallet', 'crypto debit card', 'stablecoin payments'],\n    competitors: [],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_context: 'a self-custody crypto wallet and card brand for everyday users in Asia and Europe',\n    lookback_days: 7,\n    max_articles: 40,\n\n    // Industry feeds. Any RSS link works.\n    feeds: [\n      { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },\n      { name: 'Decrypt', url: 'https://decrypt.co/feed' },\n    ],\n\n    // Each keyword and competitor becomes a Google News search feed\n    keywords: ['self-custody wallet', 'crypto debit card', 'stablecoin payments'],\n    competitors: [],\n\n    // Hand-off to workflow 04: the best content angles become Calendar rows with status Brief.\n    // 04 drafts them in that account's voice, you approve them, and workflow 15 posts them.\n    calendar_handoff: {\n      enabled: true,\n      account: 'Corporate', // must match an account name in workflow 04's Settings\n      max_angles: 3, // one brief per day, starting tomorrow\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
       },
       "id": "301d74ae-9171-e576-cfb6-239dd812ec9f",
       "name": "Settings",
@@ -239,6 +239,49 @@
         2160,
         482.0
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the top content angles into Calendar rows for workflow 04, one per day starting tomorrow\nconst s = $('Settings').first().json;\nconst h = s.calendar_handoff || {};\nconst r = $input.first().json;\nif (!h.enabled || r.parse_error || !Array.isArray(r.content_angles)) return [];\n\nconst start = new Date(`${r.week_of}T00:00:00Z`);\nreturn r.content_angles.slice(0, h.max_angles || 3).map((c, i) => {\n  const day = new Date(start.getTime() + (i + 1) * 864e5).toISOString().slice(0, 10);\n  return {\n    json: {\n      row_id: `radar-${r.week_of}-${i + 1}`,\n      date: day,\n      account: h.account,\n      pillar: 'Narrative radar',\n      brief: `${c.angle}${c.format ? ` (${c.format})` : ''}. Hook to start from: ${c.hook}`,\n      link: '',\n      status: 'Brief',\n      draft: '',\n      alt_version: '',\n      drafted_at: '',\n      notes: `From the narrative radar, week of ${r.week_of}`,\n    },\n  };\n});\n"
+      },
+      "id": "d46dd052-9792-4971-8ff1-56aeaccb2361",
+      "name": "Prepare calendar briefs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        686
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.sheet_url }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calendar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "be07b9a8-c936-4ae4-857b-00bf6910800e",
+      "name": "Add briefs to calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        686
+      ]
     }
   ],
   "connections": {
@@ -342,6 +385,11 @@
             "node": "Prepare sheet row",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Prepare calendar briefs",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -362,6 +410,17 @@
         [
           {
             "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare calendar briefs": {
+      "main": [
+        [
+          {
+            "node": "Add briefs to calendar",
             "type": "main",
             "index": 0
           }
