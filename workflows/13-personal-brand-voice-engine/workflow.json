@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 13 Personal brand voice engine\nTurns a leader's raw thinking (a voice note, a podcast transcript, event notes or a rough idea) into LinkedIn, X and Instagram posts in that person's own voice. The AI pulls 3 to 5 ideas from the source, drafts each one per platform using the leader's past posts, and a separate AI request scores how much each draft sounds like them. Plain code checks house rules, industry compliance and length limits. Anything that fails or scores under 7 gets one fix pass. Every draft waits for approval.\n\nIt also runs every hour on `Founder prompts` rows marked `Ready`. Workflow 14 writes the questions, the leader writes the answer, and only their answer is used as the source.\n\n**Set up**\n1. Open **Settings**: add your leaders under `leaders`, then fill in the webhook URL and sheet URL.\n2. On all four **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add tabs called `Personal brand drafts` and `Founder prompts`, and pick your Google credential on the two queue nodes too.\n4. Click **Test workflow** to run the pinned sample, or open the form URL and submit your own source.",
+        "content": "## 13 Personal brand voice engine\nTurns a leader's raw thinking (a voice note, a podcast transcript, event notes or a rough idea) into LinkedIn, X and Instagram posts in that person's own voice. The AI pulls 3 to 5 ideas from the source, drafts each one per platform using the leader's past posts, and a separate AI request scores how much each draft sounds like them. Plain code checks house rules, industry compliance and length limits. Anything that fails or scores under 7 gets one fix pass. Every draft waits for approval.\n\nIt also runs every hour on `Founder prompts` rows marked `Ready`. Workflow 14 writes the questions, the leader writes the answer, and only their answer is used as the source.\n\n**Set up**\n0. On **Shared settings**, pick the `00 Shared settings` workflow, and on each Slack or Discord node, pick `00 Notify`.\n1. Open **Settings**: add your leaders under `leaders`.\n2. On all four **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Save drafts to Google Sheet**, pick your Google credential. Add tabs called `Personal brand drafts` and `Founder prompts`, and pick your Google credential on the two queue nodes too.\n4. Click **Test workflow** to run the pinned sample, or open the form URL and submit your own source.",
         "height": 500,
         "width": 640,
         "color": 5
@@ -79,14 +79,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on every \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // How many post ideas to pull from one source\n    ideas_min: 3,\n    ideas_max: 5,\n\n    // Drafts that score below this on voice match get one fix pass\n    voice_score_min: 7,\n\n    // Length limits per platform. The rules check uses these and so do the prompts.\n    platform_rules: {\n      linkedin: { label: 'LinkedIn', min_words: 120, max_words: 250 },\n      x: { label: 'X', max_chars: 279 },\n      instagram: { label: 'Instagram', max_words: 149, needs_visual: true },\n    },\n\n    // One block per leader. The form's Leader field must match a name here.\n    leaders: {\n      'Sample Leader': {\n        role: 'Founder and creative director',\n        company: 'Sample Events Co. (a fictional luxury events company)',\n        industry: 'luxury',\n        audience: 'Private clients, wedding planners and brand partners who book high-end events',\n        platforms: ['LinkedIn', 'X', 'Instagram'],\n        voice: 'Warm, calm and specific. Tells short stories from the work. Talks about craft and guests, never about price. Short sentences. No hype.',\n        signature_phrases: ['The guest never sees the work, only the feeling', 'Start with the last ten minutes'],\n        topics_they_own: ['Event design', 'Guest experience', 'Working with local makers', 'Planning under pressure'],\n        topics_to_avoid: ['Pricing', 'Competitors', 'Client names without written approval'],\n        // Client names that are not cleared for public posts. The rules check flags them.\n        clients_not_cleared: ['The Harlow family', 'Northgate Hotels'],\n        past_posts: [\n          'We rebuilt a dinner for 80 guests in four hours last weekend after the rain moved everyone indoors. Nobody at the table knew. That is the job. The guest never sees the work, only the feeling.',\n          'I ask every new planner the same question on day one: what should the last ten minutes of the night feel like? We design backward from there. Start with the last ten minutes.',\n          'The florist we work with grows half of what she uses. When she says the peonies are not ready, we change the plan. Good events bend around good makers.',\n          'A quiet room is a design choice. At our last gala we cut the music for the first course and let the conversation fill the space. Three guests told me it was their favorite moment.',\n        ],\n      },\n    },\n\n    // Extra rules by industry. banned_terms are checked in plain code. rules go into every prompt.\n    compliance_rules: {\n      'wealth and advisory': {\n        rules: [\n          'Never promise or suggest returns',\n          'Never say guaranteed or risk-free',\n          'No specific investment advice such as buy, sell or hold calls',\n        ],\n        banned_terms: ['guaranteed', 'guarantee', 'risk-free', 'risk free', 'no risk', 'promised return', 'you will earn', 'double your money', 'you should buy', 'you should sell'],\n      },\n      luxury: {\n        rules: [\n          'No discount, sale or cheap language',\n          'Never name a client unless they have approved it in writing',\n        ],\n        banned_terms: ['discount', 'cheap', 'on sale', 'sale price', 'bargain', '% off', 'percent off', 'affordable', 'budget-friendly'],\n      },\n    },\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Sheet link, AI model and house rules come from the 00 Shared settings workflow\n    ...$input.first().json,\n\n    // How many post ideas to pull from one source\n    ideas_min: 3,\n    ideas_max: 5,\n\n    // Drafts that score below this on voice match get one fix pass\n    voice_score_min: 7,\n\n    // Length limits per platform. The rules check uses these and so do the prompts.\n    platform_rules: {\n      linkedin: { label: 'LinkedIn', min_words: 120, max_words: 250 },\n      x: { label: 'X', max_chars: 279 },\n      instagram: { label: 'Instagram', max_words: 149, needs_visual: true },\n    },\n\n    // One block per leader. The form's Leader field must match a name here.\n    leaders: {\n      'Sample Leader': {\n        role: 'Founder and creative director',\n        company: 'Sample Events Co. (a fictional luxury events company)',\n        industry: 'luxury',\n        audience: 'Private clients, wedding planners and brand partners who book high-end events',\n        platforms: ['LinkedIn', 'X', 'Instagram'],\n        voice: 'Warm, calm and specific. Tells short stories from the work. Talks about craft and guests, never about price. Short sentences. No hype.',\n        signature_phrases: ['The guest never sees the work, only the feeling', 'Start with the last ten minutes'],\n        topics_they_own: ['Event design', 'Guest experience', 'Working with local makers', 'Planning under pressure'],\n        topics_to_avoid: ['Pricing', 'Competitors', 'Client names without written approval'],\n        // Client names that are not cleared for public posts. The rules check flags them.\n        clients_not_cleared: ['The Harlow family', 'Northgate Hotels'],\n        past_posts: [\n          'We rebuilt a dinner for 80 guests in four hours last weekend after the rain moved everyone indoors. Nobody at the table knew. That is the job. The guest never sees the work, only the feeling.',\n          'I ask every new planner the same question on day one: what should the last ten minutes of the night feel like? We design backward from there. Start with the last ten minutes.',\n          'The florist we work with grows half of what she uses. When she says the peonies are not ready, we change the plan. Good events bend around good makers.',\n          'A quiet room is a design choice. At our last gala we cut the music for the first course and let the conversation fill the space. Three guests told me it was their favorite moment.',\n        ],\n      },\n    },\n\n    // Extra rules by industry. banned_terms are checked in plain code. rules go into every prompt.\n    compliance_rules: {\n      'wealth and advisory': {\n        rules: [\n          'Never promise or suggest returns',\n          'Never say guaranteed or risk-free',\n          'No specific investment advice such as buy, sell or hold calls',\n        ],\n        banned_terms: ['guaranteed', 'guarantee', 'risk-free', 'risk free', 'no risk', 'promised return', 'you will earn', 'double your money', 'you should buy', 'you should sell'],\n      },\n      luxury: {\n        rules: [\n          'No discount, sale or cheap language',\n          'Never name a client unless they have approved it in writing',\n        ],\n        banned_terms: ['discount', 'cheap', 'on sale', 'sale price', 'bargain', '% off', 'percent off', 'affordable', 'budget-friendly'],\n      },\n    },\n  },\n}];\n"
       },
       "id": "935a2a31-67f7-421c-a87d-411e025b5761",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        480,
         480
       ]
     },
@@ -99,7 +99,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1200,
         480
       ]
     },
@@ -130,7 +130,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1200,
+        1440,
         480
       ],
       "retryOnFail": true,
@@ -147,7 +147,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1680,
         480
       ]
     },
@@ -160,7 +160,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         480
       ]
     },
@@ -174,7 +174,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        2160,
         480
       ]
     },
@@ -211,7 +211,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2160,
+        2400,
         480
       ],
       "retryOnFail": true,
@@ -228,7 +228,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
+        2640,
         480
       ]
     },
@@ -241,7 +241,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        2880,
         480
       ]
     },
@@ -255,21 +255,20 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
+        3120,
         480
       ]
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "// A separate request that only judges voice. It never sees the drafting prompt.\nconst s = $('Settings').first().json;\nconst d = $json;\nconst leader = s.leaders[d.leader];\n\nconst system = `You are an editor who knows ${d.leader}'s writing well. You judge whether a draft sounds like them. You do not rewrite it.\nScore from 1 to 10:\n- 9 or 10: could be one of their past posts\n- 7 or 8: sounds like them with small changes\n- 4 to 6: right topic, wrong voice\n- 1 to 3: does not sound like them at all\nJudge voice only: rhythm, sentence length, word choice and tone. Ignore whether facts are missing.\nReply with JSON only.`;\n\nconst user = `Voice description: ${leader.voice}\n\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\nDraft for ${d.platform_label}:\n\"\"\"\n${d.draft}\n\"\"\"\n\nReturn this JSON:\n{ \"voice_score\": 7, \"voice_notes\": \"one sentence on the single most useful change\" }`;\n\nreturn {\n  json: {\n    context: d,\n    llm_request: { model: s.anthropic_model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] },\n  },\n};\n"
+        "jsCode": "// One request per idea scores all of its platform drafts together. It never sees the drafting prompt.\nconst s = $('Settings').first().json;\nconst ideas = [];\n$input.all().forEach((item) => {\n  const d = item.json;\n  let idea = ideas.find((x) => x.idea_number === d.idea_number);\n  if (!idea) {\n    idea = { idea_number: d.idea_number, leader: d.leader, drafts: [] };\n    ideas.push(idea);\n  }\n  idea.drafts.push(d);\n});\n\nreturn ideas.map((idea, index) => {\n  const leader = s.leaders[idea.leader];\n  const system = `You are an editor who knows ${idea.leader}'s writing well. You judge whether each draft sounds like them. You do not rewrite them.\nScore each draft from 1 to 10:\n- 9 or 10: could be one of their past posts\n- 7 or 8: sounds like them with small changes\n- 4 to 6: right topic, wrong voice\n- 1 to 3: does not sound like them at all\nJudge voice only: rhythm, sentence length, word choice and tone. Ignore whether facts are missing.\nReply with JSON only.`;\n\n  const user = `Voice description: ${leader.voice}\n\nTheir past posts:\n${leader.past_posts.map((p) => '> ' + p).join('\\n')}\n\n${idea.drafts.map((d) => `Draft for ${d.platform_label} (platform id: ${d.platform}):\\n\\\"\\\"\\\"\\n${d.draft}\\n\\\"\\\"\\\"`).join('\\n\\n')}\n\nReturn this JSON:\n{ \"scores\": [ { \"platform\": \"the platform id\", \"voice_score\": 7, \"voice_notes\": \"one sentence on the single most useful change\" } ] }\nGive one score per draft above.`;\n\n  return {\n    json: {\n      context: { drafts: idea.drafts },\n      llm_request: { model: s.anthropic_model, max_tokens: 800, system, messages: [{ role: 'user', content: user }] },\n    },\n    pairedItem: { item: index },\n  };\n});\n"
       },
       "id": "1cab278e-246f-4365-bd81-9182a31e5a02",
       "name": "Build voice score request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3120,
+        3360,
         480
       ]
     },
@@ -306,7 +305,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3360,
+        3600,
         480
       ],
       "retryOnFail": true,
@@ -315,15 +314,14 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "// Turn the AI reply into fields we can use in the next steps\nconst s = $('Settings').first().json;\nconst text = ($json.content || []).map((part) => part.text || '').join('').trim();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\n// Keep the draft next to its score\nconst context = $('Build voice score request').item.json.context || {};\nconst reply = parseJson(text);\nconst score = Number(reply.voice_score);\nconst scored = !reply.parse_error && score >= 1 && score <= 10;\n\nreturn {\n  json: {\n    ...context,\n    voice_score: scored ? Math.round(score) : '',\n    voice_notes: scored ? String(reply.voice_notes || '') : 'Could not read the voice score',\n    // A draft is ready when it passes every rule and sounds like the leader. An unreadable score counts as not ready.\n    ready: Boolean(context.qa_pass && scored && score >= s.voice_score_min),\n  },\n};\n"
+        "jsCode": "// Put each score back on its draft. One reply covers every platform draft of one idea.\nconst s = $('Settings').first().json;\nconst requests = $('Build voice score request').all();\n\nfunction parseJson(raw) {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  const start = cleaned.indexOf('{');\n  const end = cleaned.lastIndexOf('}');\n  if (start === -1 || end === -1) return { parse_error: true, raw_reply: raw };\n  try {\n    return JSON.parse(cleaned.slice(start, end + 1));\n  } catch (error) {\n    return { parse_error: true, raw_reply: raw };\n  }\n}\n\nconst out = [];\n$input.all().forEach((item, i) => {\n  const drafts = ((requests[i] || {}).json || {}).context ? requests[i].json.context.drafts : [];\n  const text = (item.json.content || []).map((part) => part.text || '').join('').trim();\n  const reply = parseJson(text);\n  const scores = Array.isArray(reply.scores) ? reply.scores : [];\n  drafts.forEach((d) => {\n    const hit = scores.find((x) => String(x.platform || '').toLowerCase() === d.platform);\n    const score = hit ? Number(hit.voice_score) : NaN;\n    const scored = score >= 1 && score <= 10;\n    out.push({\n      json: {\n        ...d,\n        voice_score: scored ? Math.round(score) : '',\n        voice_notes: scored ? String(hit.voice_notes || '') : 'Could not read the voice score',\n        // A draft is ready when it passes every rule and sounds like the leader. An unreadable score counts as not ready.\n        ready: Boolean(d.qa_pass && scored && score >= s.voice_score_min),\n      },\n      pairedItem: { item: i },\n    });\n  });\n});\nreturn out;\n"
       },
       "id": "84f4a26c-659d-4b48-a6e7-0f198b9de86e",
       "name": "Read voice score",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3600,
+        3840,
         480
       ]
     },
@@ -356,7 +354,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        3840,
+        4080,
         480
       ]
     },
@@ -370,7 +368,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4080,
+        4320,
         680
       ]
     },
@@ -407,7 +405,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4320,
+        4560,
         680
       ],
       "retryOnFail": true,
@@ -424,7 +422,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4560,
+        4800,
         680
       ]
     },
@@ -438,7 +436,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4800,
+        5040,
         680
       ]
     },
@@ -452,7 +450,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5040,
+        5280,
         480
       ]
     },
@@ -482,38 +480,39 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        5280,
+        5520,
         480
       ]
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\n// This node runs once for drafts that were ready and once for drafts that went through the fix pass.\n// Only one digest should go out, with every draft in it, so the first run waits when fixes are still coming.\nconst scored = $('Read voice score').all().map((i) => i.json);\nconst fixRun = $input.all().some((i) => i.json.fix_pass);\nconst fixesPending = scored.some((d) => !d.ready);\nif (!fixRun && fixesPending) return [];\n\nconst drafts = fixRun\n  ? [...scored.filter((d) => d.ready), ...$input.all().map((i) => i.json)]\n  : $input.all().map((i) => i.json);\n\nconst order = Object.keys(s.platform_rules);\ndrafts.sort((a, b) => a.idea_number - b.idea_number || order.indexOf(a.platform) - order.indexOf(b.platform));\n\n// Group the drafts by idea\nconst groups = [];\ndrafts.forEach((d) => {\n  let g = groups.find((x) => x.idea_number === d.idea_number);\n  if (!g) {\n    g = { idea_number: d.idea_number, core_point: d.core_point, hook: d.hook, source_quote: d.source_quote, drafts: [] };\n    groups.push(g);\n  }\n  g.drafts.push(d);\n});\n\nconst first = drafts[0] || {};\nconst passed = drafts.filter((d) => d.qa_pass).length;\nconst lines = [\n  bold(`Personal brand drafts ready: ${first.leader}`),\n  `${groups.length} ideas and ${drafts.length} drafts from a ${String(first.source_type || 'source').toLowerCase()}. ${passed} of ${drafts.length} passed every rule. All are waiting for approval in the sheet.`,\n];\n\ngroups.forEach((g) => {\n  lines.push('', bold(`Idea ${g.idea_number}: ${g.core_point}`), `Hook: ${g.hook}`, `From the source: \"${g.source_quote}\"`);\n  g.drafts.forEach((d) => {\n    const check = d.qa_pass ? 'rules passed' : `needs a human edit: ${d.qa_issues.join('; ')}`;\n    const fixed = d.fix_pass ? ', fixed once' : '';\n    lines.push('', bold(`${d.platform_label} (voice ${d.voice_score || '?'}/10, ${check}${fixed})`), d.draft);\n    if (d.visual) lines.push(`Suggested visual: ${d.visual}`);\n  });\n});\n\nreturn toMessages(lines.join('\\n'));\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => `**${t}**`;\n\n// 00 Notify posts this to Slack or Discord, and splits it for Discord\nconst toMessages = (text) => [{ json: { notify_text: text } }];\n\n// This node runs once for drafts that were ready and once for drafts that went through the fix pass.\n// Only one digest should go out, with every draft in it, so the first run waits when fixes are still coming.\nconst scored = $('Read voice score').all().map((i) => i.json);\nconst fixRun = $input.all().some((i) => i.json.fix_pass);\nconst fixesPending = scored.some((d) => !d.ready);\nif (!fixRun && fixesPending) return [];\n\nconst drafts = fixRun\n  ? [...scored.filter((d) => d.ready), ...$input.all().map((i) => i.json)]\n  : $input.all().map((i) => i.json);\n\nconst order = Object.keys(s.platform_rules);\ndrafts.sort((a, b) => a.idea_number - b.idea_number || order.indexOf(a.platform) - order.indexOf(b.platform));\n\n// Group the drafts by idea\nconst groups = [];\ndrafts.forEach((d) => {\n  let g = groups.find((x) => x.idea_number === d.idea_number);\n  if (!g) {\n    g = { idea_number: d.idea_number, core_point: d.core_point, hook: d.hook, source_quote: d.source_quote, drafts: [] };\n    groups.push(g);\n  }\n  g.drafts.push(d);\n});\n\nconst first = drafts[0] || {};\nconst passed = drafts.filter((d) => d.qa_pass).length;\nconst lines = [\n  bold(`Personal brand drafts ready: ${first.leader}`),\n  `${groups.length} ideas and ${drafts.length} drafts from a ${String(first.source_type || 'source').toLowerCase()}. ${passed} of ${drafts.length} passed every rule. All are waiting for approval in the sheet.`,\n];\n\ngroups.forEach((g) => {\n  lines.push('', bold(`Idea ${g.idea_number}: ${g.core_point}`), `Hook: ${g.hook}`, `From the source: \"${g.source_quote}\"`);\n  g.drafts.forEach((d) => {\n    const check = d.qa_pass ? 'rules passed' : `needs a human edit: ${d.qa_issues.join('; ')}`;\n    const fixed = d.fix_pass ? ', fixed once' : '';\n    lines.push('', bold(`${d.platform_label} (voice ${d.voice_score || '?'}/10, ${check}${fixed})`), d.draft);\n    if (d.visual) lines.push(`Suggested visual: ${d.visual}`);\n  });\n});\n\nreturn toMessages(lines.join('\\n'));\n"
       },
       "id": "f1ec8a3b-e04b-4cfd-a5fa-092aa78ead8b",
       "name": "Format digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5040,
+        5280,
         300
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Notify"
+        },
         "options": {}
       },
       "id": "bc240910-f402-4c2d-8479-edfee506ede3",
       "name": "Send to Slack or Discord",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
-        5280,
+        5520,
         300
       ]
     },
@@ -557,7 +556,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        480,
+        720,
         480
       ],
       "alwaysOutputData": true,
@@ -572,7 +571,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
+        960,
         480
       ]
     },
@@ -585,7 +584,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5520,
+        5760,
         680
       ]
     },
@@ -617,8 +616,27 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        5760,
+        6000,
         680
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Shared settings"
+        },
+        "options": {}
+      },
+      "id": "bbd8b756-9b45-4ebb-baa0-b0f2da1c8224",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        480
       ]
     }
   ],
@@ -627,7 +645,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -875,7 +893,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -920,6 +938,17 @@
         [
           {
             "node": "Update founder prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shared settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
