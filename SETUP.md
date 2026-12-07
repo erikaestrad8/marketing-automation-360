@@ -25,7 +25,7 @@ Go to **Credentials > Add credential** and create these once. Every workflow reu
 
 Workflow 14 uses Claude's web search tool so answers reflect the live web. Web search is billed per search on top of tokens. `max_searches` in that workflow's Settings caps how many searches Claude can run per question, and the number of prompts sets how many questions go out each week.
 
-Slack and Discord don't need a credential. Each workflow posts to an incoming webhook URL that you paste into its Settings node:
+Slack and Discord don't need a credential. Every workflow posts through [00 Notify](workflows/00-notify), so you paste one incoming webhook URL there, once:
 
 - **Slack**: create an app at api.slack.com/apps, turn on Incoming Webhooks and add one for your channel.
 - **Discord**: open the channel settings, then Integrations > Webhooks > New Webhook > Copy URL.
@@ -34,11 +34,13 @@ Slack and Discord don't need a credential. Each workflow posts to an incoming we
 
 1. Upload `templates/marketing-automation-360-sheet.xlsx` to Google Drive.
 2. Open it, then go to **File > Save as Google Sheets**.
-3. Copy the URL of the new Google Sheet. You'll paste it into each workflow's Settings node.
+3. Copy the URL of the new Google Sheet. You'll paste it once, into [00 Shared settings](workflows/00-shared-settings).
 
 The file has every tab the workflows read from or write to, with the right headers. Input tabs (Calendar, KOL tracker, Media list, Ad performance, KPI log) include sample rows. Single tabs are also in `templates/` as CSV files.
 
 ## 4. Import a workflow
+
+Import `00 Shared settings` and `00 Notify` first. Paste your sheet link into the first and your webhook into the second, then save both. Every other workflow calls them.
 
 1. In n8n, create a new workflow.
 2. Open the menu (three dots, top right) and choose **Import from File**.
@@ -46,10 +48,11 @@ The file has every tab the workflows read from or write to, with the right heade
 
 ## 5. Connect it
 
-1. Open the **Settings** node. Paste your `notify_webhook_url` and `sheet_url`, set `notify_platform` to `slack` or `discord`, then edit the brand and workflow settings.
-2. Open each **Ask AI** node and choose your Anthropic Header Auth credential under Authentication. In workflow 14, do the same on **Ask Claude (web search)**, and pick the Perplexity and OpenAI credentials on **Ask Perplexity** and **Ask OpenAI** if you switch those engines on.
-3. Open each Google Sheets node and choose your Google credential.
-4. Save.
+1. Open the **Shared settings** node and pick `00 Shared settings`. On each Slack or Discord node, pick `00 Notify`.
+2. Open the **Settings** node and edit the brand and workflow settings. The sheet link, model, house rules and webhook already come from the two 00 workflows.
+3. Open each **Ask AI** node and choose your Anthropic Header Auth credential under Authentication. In workflow 14, do the same on **Ask Claude (web search)**, and pick the Perplexity and OpenAI credentials on **Ask Perplexity** and **Ask OpenAI** if you switch those engines on.
+4. Open each Google Sheets node and choose your Google credential.
+5. Save.
 
 ## 6. Test it
 
@@ -98,11 +101,11 @@ Toggle the workflow to **Active**. Schedules start running and forms get a perma
 
 ## Using a different AI model
 
-The model is set by `anthropic_model` in each Settings node. To use another provider, swap the URL, headers and body in the **Ask AI** HTTP Request node and update the **Read AI reply** node to read that provider's response format.
+The model is set once, by `anthropic_model` in 00 Shared settings. To use another provider, swap the URL, headers and body in the **Ask AI** HTTP Request node and update the **Read AI reply** node to read that provider's response format.
 
 ## Troubleshooting
 
 - **401 or 403 on Ask AI**: the Header Auth name must be exactly `x-api-key`.
 - **Google Sheets says the sheet was not found**: the tab name must match exactly, including capital letters and spaces.
-- **Nothing posts to Slack or Discord**: check the webhook URL in Settings and that `notify_platform` matches it.
+- **Nothing posts to Slack or Discord**: check the webhook URL in 00 Notify, that `notify_platform` matches it, and that the workflow's Slack or Discord node has `00 Notify` picked.
 - **A row says "Could not read the AI reply"**: the model returned something that wasn't valid JSON. Run it again. If it keeps happening, raise `max_tokens` in the Build request node.

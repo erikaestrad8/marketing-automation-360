@@ -48,6 +48,8 @@ Each workflow writes to the same Google Sheet, and the next one picks the work u
 
 ## Workflows
 
+Two small shared workflows sit underneath them all: [00 Shared settings](workflows/00-shared-settings) holds the sheet link, AI model and house rules, and [00 Notify](workflows/00-notify) posts every message to Slack or Discord.
+
 | # | Pillar | Workflow | Runs on | What it does |
 |---|---|---|---|---|
 | 01 | Research and insights | [Narrative radar](workflows/01-narrative-radar) | Every Monday 9am | A weekly brief on what moved in your market, with content angles the team can post the same day. |
@@ -84,7 +86,7 @@ Each workflow writes to the same Google Sheet, and the next one picks the work u
 
 ## How I build them
 
-- **One Settings node per workflow.** Brand voice, house rules, targets, links and webhook URLs all sit at the start. Changing something never means hunting through nodes.
+- **Settings in two places.** Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) live once in [00 Shared settings](workflows/00-shared-settings) and [00 Notify](workflows/00-notify). Each workflow's own Settings node holds just its brand voice, targets and links.
 - **Prompts you can read.** Every AI step is a plain HTTP request to the Claude API, with the full prompt visible in the node before it. Switching models is a one-line change.
 - **Code checks after the AI.** I don't trust a model to follow brand rules on its own. Glossary terms, scam patterns, character limits and score thresholds are all checked in plain JavaScript.
 - **People approve anything that goes outside.** Pitches, welcome emails and social drafts wait for review by default.
@@ -94,7 +96,7 @@ Each workflow writes to the same Google Sheet, and the next one picks the work u
 
 1. Follow [SETUP.md](SETUP.md). It takes about 15 minutes the first time.
 2. Upload [templates/marketing-automation-360-sheet.xlsx](templates/marketing-automation-360-sheet.xlsx) to Google Drive and open it as a Google Sheet. It has every tab and header the workflows use.
-3. Import any `workflow.json` from the [workflows](workflows) folder into n8n.
+3. Import [00 Shared settings](workflows/00-shared-settings) and [00 Notify](workflows/00-notify) first, then any `workflow.json` from the [workflows](workflows) folder.
 
 ## Built with
 
