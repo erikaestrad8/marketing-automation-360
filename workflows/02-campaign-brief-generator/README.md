@@ -21,7 +21,8 @@ flowchart LR
   n6["Format message"]
   n7["Send to Slack or Discord"]
   n8["Log to Google Sheet"]
-  n0 --> n1
+  n9["Shared settings"]
+  n0 --> n9
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -29,6 +30,7 @@ flowchart LR
   n5 --> n6
   n5 --> n8
   n6 --> n7
+  n9 --> n1
 ```
 
 1. Someone fills in the form: product, goal, audience, markets, budget, timeline and constraints.
@@ -40,15 +42,15 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Briefs` tab ([briefs.csv](../../templates/briefs.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `channels_available`: the channels your team can actually run
-- `brand_voice` and `house_rules`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+- `brand_voice`
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Time from request to approved brief

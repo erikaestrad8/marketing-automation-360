@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 02 Campaign brief generator\nFill in a short form and get a full-funnel (360) campaign brief back: objective, KPIs, audience insight, key message, channel plan, timeline and budget split.\n\n**Set up**\n1. Open **Settings**: add your brand details, webhook URL and sheet URL.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Briefs`.\n4. Open the form URL from **Campaign brief form** and submit a test brief.",
+        "content": "## 02 Campaign brief generator\nFill in a short form and get a full-funnel (360) campaign brief back: objective, KPIs, audience insight, key message, channel plan, timeline and budget split.\n\n**Set up**\n0. On **Shared settings**, pick the `00 Shared settings` workflow, and on each Slack or Discord node, pick `00 Notify`.\n1. Open **Settings**: add your brand details.\n2. On **Ask AI**, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Briefs`.\n4. Open the form URL from **Campaign brief form** and submit a test brief.",
         "height": 320,
         "width": 560,
         "color": 5
@@ -96,14 +96,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    brand_voice: 'Clear, confident and friendly. Explains things simply. No hype.',\n    channels_available: [\n      'X', 'LinkedIn', 'Telegram', 'Discord', 'YouTube', 'TikTok', 'Instagram', 'Email',\n      'Paid social', 'Search ads', 'SEO', 'KOLs and creators', 'PR', 'Events', 'Partnerships',\n    ],\n\n    // House writing rules every AI draft must follow\n    house_rules: [\n      'No em dashes or en dashes',\n      'No hashtags',\n      'Sentence case for headlines and titles',\n      'Plain words and short sentences',\n      'No lists of three used just for rhythm',\n      'No quotable one-line closers',\n      'Never invent numbers, partners, quotes or claims',\n    ],\n    banned_phrases: [\n      'game-changer', 'game changer', 'revolutionize', 'revolutionary', 'unlock', 'unleash',\n      'seamless', 'seamlessly', 'elevate', 'delve', 'leverage', 'cutting-edge', 'next-level',\n      'in today\\'s fast-paced', 'dive in', 'buckle up', 'the future of', 'look no further',\n    ],\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Sheet link, AI model and house rules come from the 00 Shared settings workflow\n    ...$input.first().json,\n\n    brand_voice: 'Clear, confident and friendly. Explains things simply. No hype.',\n    channels_available: [\n      'X', 'LinkedIn', 'Telegram', 'Discord', 'YouTube', 'TikTok', 'Instagram', 'Email',\n      'Paid social', 'Search ads', 'SEO', 'KOLs and creators', 'PR', 'Events', 'Partnerships',\n    ],\n  },\n}];\n"
       },
       "id": "0fe44398-c461-2102-86d3-67021b220ae7",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        480,
         380
       ]
     },
@@ -116,7 +116,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        720,
         380
       ]
     },
@@ -147,7 +147,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
+        960,
         380
       ],
       "retryOnFail": true,
@@ -164,7 +164,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1200,
         380
       ]
     },
@@ -178,38 +178,39 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
+        1440,
         380
       ]
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst r = $input.first().json;\nreturn toMessages(`${bold('New campaign brief: ' + r.campaign_name)}\\n\\n${r.brief_markdown}`);\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => `**${t}**`;\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// 00 Notify posts this to Slack or Discord, and splits it for Discord\nconst toMessages = (text) => [{ json: { notify_text: text } }];\n\nconst r = $input.first().json;\nreturn toMessages(`${bold('New campaign brief: ' + r.campaign_name)}\\n\\n${r.brief_markdown}`);\n"
       },
       "id": "ae35522f-4fe2-d2da-205a-b2d46afd979c",
       "name": "Format message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1680,
         278.0
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Notify"
+        },
         "options": {}
       },
       "id": "e9f90bf1-383c-b26e-021e-b4b39e316098",
       "name": "Send to Slack or Discord",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
-        1680,
+        1920,
         278.0
       ]
     },
@@ -239,8 +240,27 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1440,
+        1680,
         482.0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Shared settings"
+        },
+        "options": {}
+      },
+      "id": "e4c4981d-8a23-4c5d-a623-de0329d35a7e",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        380
       ]
     }
   ],
@@ -249,7 +269,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -321,6 +341,17 @@
         [
           {
             "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shared settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
