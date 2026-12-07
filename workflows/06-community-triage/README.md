@@ -24,7 +24,8 @@ flowchart LR
   n9["Alert moderators"]
   n10["Prepare log row"]
   n11["Log to Google Sheet"]
-  n0 --> n1
+  n12["Shared settings"]
+  n0 --> n12
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -35,6 +36,7 @@ flowchart LR
   n7 -- yes --> n8
   n8 --> n9
   n10 --> n11
+  n12 --> n1
 ```
 
 1. The bot sends each new message to the webhook. A sample message is pinned for testing.
@@ -47,7 +49,7 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Community log` tab ([community-log.csv](../../templates/community-log.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 - A Telegram or Discord bot (or any tool) that can POST each new message to the webhook
 
 ## Making it yours
@@ -56,8 +58,6 @@ All settings live in the **Settings** node at the start:
 - `faq`: your real questions and answers
 - `official_links`
 - `reply_style`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
 
 ## Testing with a real request
 A sample message is pinned to the webhook node, so **Test workflow** works right away. To send your own, copy the test URL from the **Incoming message** node and run:
@@ -69,6 +69,8 @@ curl -X POST 'YOUR_TEST_WEBHOOK_URL' \
 ```
 
 The response is the triage result, with a suggested reply the bot can post or hand to a mod.
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - First response time
