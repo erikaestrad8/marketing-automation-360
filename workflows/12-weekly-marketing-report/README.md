@@ -12,29 +12,29 @@ The weekly report used to eat a Monday morning of copying numbers between dashbo
 ## How it works
 ```mermaid
 flowchart LR
-  n0(["Test run"])
-  n1(["Every Monday 8am"])
-  n2["Settings"]
-  n3["Read KPI log"]
-  n4["Week over week"]
-  n5["Build request"]
-  n6{{"Ask AI"}}
-  n7["Read AI reply"]
-  n8["Format report"]
-  n9["Send to Slack or Discord"]
-  n10["Prepare report row"]
-  n11["Save to Reports"]
-  n0 --> n2
+  n0(["Every Monday 8am"])
+  n1["Settings"]
+  n2["Read KPI log"]
+  n3["Week over week"]
+  n4["Build request"]
+  n5{{"Ask AI"}}
+  n6["Read AI reply"]
+  n7["Format report"]
+  n8["Send to Slack or Discord"]
+  n9["Prepare report row"]
+  n10["Save to Reports"]
+  n11["Shared settings"]
+  n0 --> n11
   n1 --> n2
   n2 --> n3
   n3 --> n4
   n4 --> n5
   n5 --> n6
   n6 --> n7
+  n6 --> n9
   n7 --> n8
-  n7 --> n10
-  n8 --> n9
-  n10 --> n11
+  n9 --> n10
+  n11 --> n1
 ```
 
 1. Every Monday it reads a simple KPI log (week, channel, metric, value). The other workflows or a quick manual update can fill it.
@@ -48,14 +48,14 @@ flowchart LR
 - A Google Sheet with these tabs:
   - `KPI log` (input): [kpi-log.csv](../../templates/kpi-log.csv)
   - `Reports` (output): [reports.csv](../../templates/reports.csv)
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
 
 - `report_for`, `north_star` and the `big_move` threshold
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Hours spent on the weekly report
