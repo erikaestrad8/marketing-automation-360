@@ -25,7 +25,8 @@ flowchart LR
   n10["Send to Slack or Discord"]
   n11["Prepare lead row"]
   n12["Log to Google Sheet"]
-  n0 --> n1
+  n13["Shared settings"]
+  n0 --> n13
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -37,6 +38,7 @@ flowchart LR
   n8 -- yes --> n9
   n9 --> n10
   n11 --> n12
+  n13 --> n1
 ```
 
 1. A signup form, or a webhook from the website, captures name, email, role, interest and source.
@@ -50,7 +52,7 @@ flowchart LR
 - An Anthropic API key
 - A Gmail account connected to n8n (only used when `send_mode` is `auto`)
 - A Google Sheet with a `Leads` tab ([leads.csv](../../templates/leads.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
@@ -58,8 +60,8 @@ All settings live in the **Settings** node at the start:
 - `segments`: who each segment is and its first step
 - `send_mode`: review or auto
 - `hot_lead_score`, `sender_name` and `product`
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Welcome email reply and click rate by segment
