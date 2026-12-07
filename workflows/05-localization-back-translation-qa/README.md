@@ -25,7 +25,8 @@ flowchart LR
   n10["Format message"]
   n11["Send to Slack or Discord"]
   n12["Log to Google Sheet"]
-  n0 --> n1
+  n13["Shared settings"]
+  n0 --> n13
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -37,6 +38,7 @@ flowchart LR
   n9 --> n10
   n9 --> n12
   n10 --> n11
+  n13 --> n1
 ```
 
 1. A form takes the English copy, the target languages and the content type.
@@ -49,7 +51,7 @@ flowchart LR
 - n8n (cloud or self-hosted)
 - An Anthropic API key
 - A Google Sheet with a `Localization` tab ([localization.csv](../../templates/localization.csv))
-- A Slack or Discord incoming webhook
+- [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify) imported first, with your sheet link and Slack or Discord webhook in them
 
 ## Making it yours
 All settings live in the **Settings** node at the start:
@@ -57,8 +59,8 @@ All settings live in the **Settings** node at the start:
 - `language_style`: tone and format per language
 - `glossary.do_not_translate` and `glossary.preferred_terms`
 - `pass_score`: the fidelity score needed to pass
-- `notify_platform`, `notify_webhook_url` and `sheet_url`
-- `anthropic_model` to switch models
+
+Shared values (the Google Sheet link, AI model, house rules and the Slack or Discord webhook) are set once, in [00 Shared settings](../00-shared-settings) and [00 Notify](../00-notify).
 
 ## How I measure it
 - Turnaround time per localized asset

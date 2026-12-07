@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 05 Localization with back-translation QA\nTranslates English copy into one or more languages using your glossary and style notes. A second, separate AI pass translates it back into English and flags any change in meaning, so a non-speaker can spot problems before a native reviewer signs off.\n\n**Set up**\n1. Open **Settings**: edit the glossary and style notes per language, webhook URL and sheet URL.\n2. On both **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Localization`.\n4. Open the form URL and submit test copy.",
+        "content": "## 05 Localization with back-translation QA\nTranslates English copy into one or more languages using your glossary and style notes. A second, separate AI pass translates it back into English and flags any change in meaning, so a non-speaker can spot problems before a native reviewer signs off.\n\n**Set up**\n0. On **Shared settings**, pick the `00 Shared settings` workflow, and on each Slack or Discord node, pick `00 Notify`.\n1. Open **Settings**: edit the glossary and style notes per language.\n2. On both **Ask AI** nodes, pick your Anthropic Header Auth credential.\n3. On **Log to Google Sheet**, pick your Google credential. Add a tab called `Localization`.\n4. Open the form URL and submit test copy.",
         "height": 360,
         "width": 560,
         "color": 5
@@ -79,14 +79,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // AI model (Anthropic API). Add your API key as a Header Auth credential on the \"Ask AI\" node.\n    anthropic_model: 'claude-sonnet-5-5',\n\n    // Where results get posted: 'slack' or 'discord', plus that channel's incoming webhook URL\n    notify_platform: 'slack',\n    notify_webhook_url: 'PASTE_YOUR_SLACK_OR_DISCORD_WEBHOOK_URL',\n\n    // Google Sheet that stores inputs and results (see /templates for the tabs and headers)\n    sheet_url: 'PASTE_YOUR_GOOGLE_SHEET_URL',\n\n    // Tone and format rules for each language\n    language_style: {\n      'Japanese': 'Polite desu/masu form. Natural, not word for word. Full-width punctuation. Short sentences for mobile.',\n      'Korean': 'Polite haeyo-che for social posts, hapsyo-che for announcements. Natural, not word for word.',\n      'Simplified Chinese': 'Mainland usage. Clear and direct. Full-width punctuation.',\n      'Vietnamese': 'Friendly and polite. Avoid slang.',\n      'Spanish': 'Neutral Latin American Spanish. Use \"tu\" for social posts.',\n    },\n\n    glossary: {\n      // Words that must stay exactly as written\n      do_not_translate: ['Your brand', 'App Store', 'Google Play'],\n\n      // Approved translations for key terms\n      preferred_terms: {\n        'Japanese': { 'wallet': 'ウォレット', 'recovery phrase': 'リカバリーフレーズ', 'staking': 'ステーキング' },\n        'Korean': { 'wallet': '지갑', 'recovery phrase': '복구 구문', 'staking': '스테이킹' },\n      },\n    },\n\n    pass_score: 8, // back-translation fidelity score (1 to 10) needed to mark a translation ready\n  },\n}];\n"
+        "jsCode": "// Edit these settings, then save. Every other node reads from here.\nreturn [{\n  json: {\n    // Sheet link, AI model and house rules come from the 00 Shared settings workflow\n    ...$input.first().json,\n\n    // Tone and format rules for each language\n    language_style: {\n      'Japanese': 'Polite desu/masu form. Natural, not word for word. Full-width punctuation. Short sentences for mobile.',\n      'Korean': 'Polite haeyo-che for social posts, hapsyo-che for announcements. Natural, not word for word.',\n      'Simplified Chinese': 'Mainland usage. Clear and direct. Full-width punctuation.',\n      'Vietnamese': 'Friendly and polite. Avoid slang.',\n      'Spanish': 'Neutral Latin American Spanish. Use \"tu\" for social posts.',\n    },\n\n    glossary: {\n      // Words that must stay exactly as written\n      do_not_translate: ['Your brand', 'App Store', 'Google Play'],\n\n      // Approved translations for key terms\n      preferred_terms: {\n        'Japanese': { 'wallet': 'ウォレット', 'recovery phrase': 'リカバリーフレーズ', 'staking': 'ステーキング' },\n        'Korean': { 'wallet': '지갑', 'recovery phrase': '복구 구문', 'staking': '스테이킹' },\n      },\n    },\n\n    pass_score: 8, // back-translation fidelity score (1 to 10) needed to mark a translation ready\n  },\n}];\n"
       },
       "id": "8ef2fc33-c95f-f2c5-a24f-73fcd6bef937",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        480,
         380
       ]
     },
@@ -99,7 +99,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        720,
         380
       ]
     },
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
+        960,
         380
       ]
     },
@@ -150,7 +150,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
+        1200,
         380
       ],
       "retryOnFail": true,
@@ -167,7 +167,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
+        1440,
         380
       ]
     },
@@ -181,7 +181,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        1680,
         380
       ]
     },
@@ -218,7 +218,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1680,
+        1920,
         380
       ],
       "retryOnFail": true,
@@ -235,7 +235,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        2160,
         380
       ]
     },
@@ -249,38 +249,39 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
+        2400,
         380
       ]
     },
     {
       "parameters": {
-        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => (s.notify_platform === 'discord' ? `**${t}**` : `*${t}*`);\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// Slack takes one long message. Discord caps messages at 2,000 characters, so we split.\nfunction toMessages(text) {\n  if (s.notify_platform !== 'discord') return [{ json: { body: { text } } }];\n  const parts = [];\n  let rest = text;\n  while (rest.length) {\n    let cut = rest.length > 1900 ? rest.lastIndexOf('\\n', 1900) : rest.length;\n    if (cut <= 0) cut = Math.min(1900, rest.length);\n    parts.push(rest.slice(0, cut));\n    rest = rest.slice(cut).replace(/^\\n/, '');\n  }\n  return parts.map((content) => ({ json: { body: { content } } }));\n}\n\nconst rows = $input.all().map((i) => i.json);\nconst text = [\n  bold('Localization results'),\n  '',\n  ...rows.map((r) => [\n    bold(`${r.language}: ${r.status}`) + ` (fidelity ${r.fidelity_score}/10)`,\n    r.translation,\n    `Back to English: ${r.back_translation}`,\n    r.drift_notes ? `Meaning changes:\\n${r.drift_notes}` : 'No meaning changes flagged',\n    r.glossary_issues ? `Glossary:\\n${r.glossary_issues}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
+        "jsCode": "const s = $('Settings').first().json;\nconst bold = (t) => `**${t}**`;\nconst list = (arr, fn) => (arr || []).map(fn).join('\\n');\n\n// 00 Notify posts this to Slack or Discord, and splits it for Discord\nconst toMessages = (text) => [{ json: { notify_text: text } }];\n\nconst rows = $input.all().map((i) => i.json);\nconst text = [\n  bold('Localization results'),\n  '',\n  ...rows.map((r) => [\n    bold(`${r.language}: ${r.status}`) + ` (fidelity ${r.fidelity_score}/10)`,\n    r.translation,\n    `Back to English: ${r.back_translation}`,\n    r.drift_notes ? `Meaning changes:\\n${r.drift_notes}` : 'No meaning changes flagged',\n    r.glossary_issues ? `Glossary:\\n${r.glossary_issues}` : '',\n    '',\n  ].filter(Boolean).join('\\n')),\n].join('\\n');\nreturn toMessages(text);\n"
       },
       "id": "d585f7d0-b12d-f13f-a2d8-32173a19f69f",
       "name": "Format message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
+        2640,
         278.0
       ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Settings').first().json.notify_webhook_url }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Notify"
+        },
         "options": {}
       },
       "id": "87367006-607d-8081-efb9-a9bc6a16859e",
       "name": "Send to Slack or Discord",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
-        2640,
+        2880,
         278.0
       ]
     },
@@ -310,8 +311,27 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2400,
+        2640,
         482.0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "00 Shared settings"
+        },
+        "options": {}
+      },
+      "id": "caac58e9-5b19-47e3-8fcb-8a35393dbfcc",
+      "name": "Shared settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        380
       ]
     }
   ],
@@ -320,7 +340,7 @@
       "main": [
         [
           {
-            "node": "Settings",
+            "node": "Shared settings",
             "type": "main",
             "index": 0
           }
@@ -436,6 +456,17 @@
         [
           {
             "node": "Send to Slack or Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shared settings": {
+      "main": [
+        [
+          {
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
